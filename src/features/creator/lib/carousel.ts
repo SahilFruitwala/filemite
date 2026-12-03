@@ -61,21 +61,28 @@ export function arrangeAcrossSeams(
   if (!count) return [];
   const total = slides * SLIDE_WIDTH;
   const centers = photoCenters(count, slides);
-  // Room for each photo: up to halfway to its neighbours (or the strip edge on the outside).
-  const room = centers.map((center, i) => {
-    const left = i > 0 ? (center - centers[i - 1]) / 2 : center;
-    const right = i < count - 1 ? (centers[i + 1] - center) / 2 : total - center;
-    return 2 * Math.min(left, right);
-  });
+  const wanted = photos.map(({ aspect }, i) => height * (count > 1 && i % 2 ? 0.56 : 0.66) * aspect);
+  // Split the space between neighbours in proportion to how wide each wants to be,
+  // so a wide photo isn't held to the size of a narrow neighbour.
+  const bounds = [0];
+  for (let i = 0; i < count - 1; i++) {
+    const share = wanted[i] / (wanted[i] + wanted[i + 1]);
+    bounds.push(centers[i] + (centers[i + 1] - centers[i]) * share);
+  }
+  bounds.push(total);
   return photos.map(({ id, aspect }, i) => {
-    const targetHeight = height * (count > 1 && i % 2 ? 0.56 : 0.66);
-    const width = Math.min(room[i] * 0.92, targetHeight * aspect, total * 0.9);
+    const lo = bounds[i];
+    const hi = bounds[i + 1];
+    const pad = Math.min(30, (hi - lo) * 0.04);
+    const width = Math.min(hi - lo - pad * 2, wanted[i], total * 0.9);
     const photoHeight = width / aspect;
+    // Centre on the anchor when there's room; otherwise slide over, keeping the cut inside the photo.
+    const x = clamp(centers[i] - width / 2, lo + pad, hi - pad - width);
     const offset = count > 1 ? (i % 2 ? 0.08 : -0.06) * height : 0;
     const centerY = height / 2 + offset;
     return {
       id,
-      x: Math.round(centers[i] - width / 2),
+      x: Math.round(x),
       y: Math.round(clamp(centerY - photoHeight / 2, 0, Math.max(0, height - photoHeight))),
       width: Math.round(width),
     };

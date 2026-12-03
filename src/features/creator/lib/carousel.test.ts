@@ -70,6 +70,15 @@ describe('arrangeAcrossSeams', () => {
     }
   });
 
+  test('lets photos use the empty space beside them', () => {
+    const photos = [{ id: 'a', aspect: 0.75 }, { id: 'b', aspect: 3 }, { id: 'c', aspect: 1 }];
+    const placed = arrangeAcrossSeams(photos, 3, 1350);
+    // Wanted widths at 66% / 56% / 66% of the height, capped only by the space around them.
+    expect(placed[0].width).toBeGreaterThan(600);
+    expect(placed[1].width).toBeGreaterThan(700);
+    expect(placed[2].width).toBeGreaterThan(850);
+  });
+
   test('keeps every photo inside the strip vertically and stops them overlapping', () => {
     const photos = Array.from({ length: 5 }, (_, i) => ({ id: String(i), aspect: i % 2 ? 0.75 : 1.6 }));
     const placed = arrangeAcrossSeams(photos, 4, 1350);
