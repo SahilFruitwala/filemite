@@ -50,6 +50,26 @@ describe('arrangeAcrossSeams', () => {
     });
   });
 
+  test('puts a single photo on the middle cut', () => {
+    const [placed] = arrangeAcrossSeams([{ id: 'a', aspect: 1 }], 3, 1350);
+    expect(Math.abs(placed.x + placed.width / 2 - SLIDE_WIDTH)).toBeLessThanOrEqual(1);
+  });
+
+  test('spreads fewer photos than cuts over the cuts', () => {
+    const photos = [{ id: 'a', aspect: 1 }, { id: 'b', aspect: 1 }];
+    const centers = arrangeAcrossSeams(photos, 5, 1350).map((p) => p.x + p.width / 2);
+    expect(Math.abs(centers[0] - SLIDE_WIDTH)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centers[1] - SLIDE_WIDTH * 4)).toBeLessThanOrEqual(1);
+  });
+
+  test('keeps a photo on every cut when there are more photos than cuts', () => {
+    const photos = Array.from({ length: 3 }, (_, i) => ({ id: String(i), aspect: 0.8 }));
+    const placed = arrangeAcrossSeams(photos, 3, 1350);
+    for (const cut of seams(3)) {
+      expect(placed.some((p) => p.x < cut && p.x + p.width > cut)).toBe(true);
+    }
+  });
+
   test('keeps every photo inside the strip vertically and stops them overlapping', () => {
     const photos = Array.from({ length: 5 }, (_, i) => ({ id: String(i), aspect: i % 2 ? 0.75 : 1.6 }));
     const placed = arrangeAcrossSeams(photos, 4, 1350);
