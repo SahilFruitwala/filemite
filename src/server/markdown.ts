@@ -44,6 +44,7 @@ function homeMarkdown(): string {
     `> ${SITE_DESCRIPTION}`,
     section('image'),
     section('pdf'),
+    section('creator'),
     `## Frequently asked questions\n\n${faqs(siteFaqs)}`,
     footer,
   ].join('\n\n');

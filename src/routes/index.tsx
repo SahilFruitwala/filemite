@@ -10,7 +10,7 @@ import { IMAGES_PER_HOUR, MAX_IMAGE_BATCH, MAX_IMAGE_BYTES } from '@/lib/limits'
 import { HOME_TITLE, homeJsonLd, seoHead } from '@/lib/seo';
 import { SITE_DESCRIPTION } from '@/lib/site';
 import { siteFaqs } from '@/lib/tool-content';
-import { SECTIONS, toolsIn, type Section } from '@/lib/tools';
+import { SECTIONS, tools, toolsIn, type Section } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/')({
@@ -69,7 +69,7 @@ function HomePage() {
           <div>
             <ul className="mb-7 flex flex-wrap items-center gap-2.5 font-mono text-[11px] font-semibold tracking-wide uppercase">
               {[
-                { text: `${toolsIn('image').length + toolsIn('pdf').length} tools`, cls: 'bg-foreground text-background -rotate-3' },
+                { text: `${tools.length} tools`, cls: 'bg-foreground text-background -rotate-3' },
                 { text: '100% free', cls: 'bg-sun text-ink rotate-2' },
                 { text: 'no sign-up', cls: 'bg-mint text-ink -rotate-1' },
                 { text: 'nothing stored', cls: 'bg-card text-foreground rotate-3' },
@@ -140,6 +140,7 @@ function HomePage() {
       <div className="mx-auto w-full max-w-7xl space-y-16 px-4 pt-14 sm:space-y-20 sm:px-6 sm:pt-20 lg:px-8">
         <SectionGrid section="image" />
         <SectionGrid section="pdf" />
+        <SectionGrid section="creator" />
 
         <section className="reveal grid gap-5 md:grid-cols-3">
           {PROMISES.map(({ icon: Icon, title, text }, i) => (

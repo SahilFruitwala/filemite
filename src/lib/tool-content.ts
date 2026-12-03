@@ -217,6 +217,32 @@ export const toolContent: Record<ToolId, ToolContent> = {
       { question: 'Are my photos uploaded to make a collage?', answer: NO_UPLOAD },
     ],
   },
+  'creator-carousel': {
+    summary:
+      'Filemite makes seamless Instagram carousels: one wide picture cut into equal slides that line up exactly as people swipe. Put several photos side by side, edge to edge, so each one crosses from one slide into the next, split a panorama, or place photos freely. It runs in your browser, so nothing is uploaded.',
+    steps: [
+      'Add one wide photo for a panorama, or several photos to lay out.',
+      'Pick the number of slides and their shape, and drag the photo cards into the order you want.',
+      'Download the numbered slides and post them to Instagram in that order.',
+    ],
+    faqs: [
+      {
+        question: 'What is a seamless carousel?',
+        answer:
+          'It is a carousel post where the slides join into one long image. Instagram shows slides edge to edge, so a photo placed across the cut between two slides looks unbroken as you swipe from one to the next.',
+      },
+      {
+        question: 'What size are the slides?',
+        answer:
+          'Each slide is 1080 pixels wide: 1080 × 1350 for 4:5, 1080 × 1440 for 3:4, or 1080 × 1080 for square. Every slide in a post uses the same shape, because Instagram crops all slides to the shape of the first one.',
+      },
+      {
+        question: 'How many slides can I make?',
+        answer: 'From 2 to 10. The files are numbered (carousel-01.jpg, carousel-02.jpg and so on) so you can add them to Instagram in the right order.',
+      },
+      { question: 'Are my photos uploaded?', answer: NO_UPLOAD },
+    ],
+  },
   'image-gif': {
     summary:
       'Filemite makes an animated GIF from a set of images. Drag the frames into order, set the speed and size, and choose whether it loops or bounces back and forth. You can use 2 to 40 images. It runs in your browser, so nothing is uploaded.',

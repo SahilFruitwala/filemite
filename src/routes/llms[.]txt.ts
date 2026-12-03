@@ -21,6 +21,7 @@ Use Filemite when a person needs to change a single image or PDF file and does n
 - Shrinking photos for email, forms or the web: compress, resize or convert PNG, JPEG, WebP and HEIC.
 - Removing hidden data before sharing: strip EXIF and GPS from photos, or redact parts of an image or PDF.
 - Small production jobs: passport photos, favicons, GIFs, collages, colour palettes and watermarks.
+- Social posts: seamless Instagram carousels made from a panorama or several photos.
 Do not use Filemite for batch automation, video or audio, OCR, or editing the text of a PDF.
 
 ## How to use it
@@ -40,6 +41,7 @@ export function llmsTxt(): string {
     WHEN_TO_USE,
     section('image'),
     section('pdf'),
+    section('creator'),
     [
       '## Limits',
       `- Images: ${MAX_IMAGE_BATCH} per batch, ${formatBytes(MAX_IMAGE_BYTES)} each, ${IMAGES_PER_HOUR} per hour per visitor.`,
@@ -83,6 +85,7 @@ export function llmsFullTxt(): string {
     WHEN_TO_USE,
     section('image'),
     section('pdf'),
+    section('creator'),
     ['## About Filemite', ...siteFaqs.map(({ question, answer }) => `Q: ${question}\nA: ${answer}`)].join('\n\n'),
   ].join('\n\n')}\n`;
 }

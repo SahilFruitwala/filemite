@@ -13,6 +13,7 @@ import {
   FileX2,
   Film,
   FlipHorizontal2,
+  GalleryHorizontal,
   Gem,
   IdCard,
   ImageDown,
@@ -31,7 +32,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-export type Section = 'image' | 'pdf';
+export type Section = 'image' | 'pdf' | 'creator';
 
 /** Where the work happens — shown to users so they know what gets uploaded. */
 export type Processing = 'server' | 'browser';
@@ -61,7 +62,8 @@ export type ToolId =
   | 'pdf-to-images'
   | 'pdf-sign'
   | 'pdf-annotate'
-  | 'pdf-redact';
+  | 'pdf-redact'
+  | 'creator-carousel';
 
 export type Tool = {
   id: ToolId;
@@ -98,6 +100,12 @@ export const SECTIONS: Record<
     description:
       'Merge, split, sign, annotate, redact and compress PDFs — entirely in your browser.',
     href: '/pdf/merge',
+  },
+  creator: {
+    label: 'Creator',
+    title: 'Creator tools',
+    description: 'Make posts for Instagram and other social apps — seamless carousels and more.',
+    href: '/creator/carousel',
   },
 };
 
@@ -508,6 +516,28 @@ export const tools: Tool[] = [
     processing: 'browser',
     icon: FileX2,
   },
+  {
+    id: 'creator-carousel',
+    section: 'creator',
+    href: '/creator/carousel',
+    title: 'Seamless Carousel Maker',
+    shortTitle: 'Carousel',
+    description: 'Line photos up side by side, or split a panorama, into Instagram slides that flow into each other.',
+    seoTitle: 'Seamless Instagram Carousel Maker — Free, In Your Browser',
+    seoDescription:
+      'Make a seamless Instagram carousel: split a panorama or place photos across slides so they line up as you swipe. Exports 1080px slides in order. Nothing is uploaded.',
+    keywords: [
+      'seamless carousel',
+      'instagram carousel maker',
+      'panorama splitter',
+      'split image for instagram',
+      'swipeable instagram post',
+    ],
+    emptyTitle: 'Drop photos for your carousel',
+    emptyDescription: 'Several photos run side by side across the slides; one wide photo becomes a panorama.',
+    processing: 'browser',
+    icon: GalleryHorizontal,
+  },
 ];
 
 export function getTool(id: ToolId): Tool {
@@ -526,6 +556,7 @@ const BATCH_TOOLS: ToolId[] = [
   'image-convert',
   'image-collage',
   'image-gif',
+  'creator-carousel',
   'pdf-from-images',
   'pdf-merge',
 ];
@@ -546,7 +577,7 @@ export function fileKind(file: File): FileKind | null {
 /** The tools that can open this many files of this kind. */
 export function toolsForFiles(kind: FileKind, count: number): Tool[] {
   return tools.filter((tool) => {
-    const takes: FileKind = tool.id === 'pdf-from-images' ? 'image' : tool.section;
+    const takes: FileKind = tool.id === 'pdf-from-images' || tool.section === 'creator' ? 'image' : tool.section;
     if (takes !== kind) return false;
     return count > 1 ? BATCH_TOOLS.includes(tool.id) : !MULTI_ONLY_TOOLS.includes(tool.id);
   });
@@ -555,5 +586,6 @@ export function toolsForFiles(kind: FileKind, count: number): Tool[] {
 export function sectionForPath(pathname: string): Section | null {
   if (pathname.startsWith('/image')) return 'image';
   if (pathname.startsWith('/pdf')) return 'pdf';
+  if (pathname.startsWith('/creator')) return 'creator';
   return null;
 }

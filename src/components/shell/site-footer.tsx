@@ -11,7 +11,7 @@ const linkClass =
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-border">
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_0.8fr] lg:px-8">
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr_0.8fr] lg:px-8">
         <div className="space-y-4">
           <Link to="/" className="group inline-flex items-center gap-2">
             <LogoMark />
@@ -23,7 +23,7 @@ export function SiteFooter() {
           </p>
         </div>
 
-        {(['image', 'pdf'] as Section[]).map((section) => (
+        {(['image', 'pdf', 'creator'] as Section[]).map((section) => (
           <div key={section} data-section={section} className="space-y-3 text-sm">
             <p className="eyebrow">{SECTIONS[section].title}</p>
             <ul className="space-y-0.5">

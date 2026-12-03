@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  GalleryHorizontal,
   Image as ImageIcon,
   LayoutGrid,
   Menu,
@@ -16,10 +17,11 @@ import { ThemeSwitch } from '@/components/shell/theme';
 import { SECTIONS, sectionForPath, toolsIn, type Section } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
-const SECTION_ORDER: Section[] = ['image', 'pdf'];
+const SECTION_ORDER: Section[] = ['image', 'pdf', 'creator'];
 const SECTION_ICONS: Record<Section, LucideIcon> = {
   image: ImageIcon,
   pdf: FileText,
+  creator: GalleryHorizontal,
 };
 
 export function SiteHeader() {

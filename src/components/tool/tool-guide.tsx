@@ -37,6 +37,7 @@ export function ToolGuide({ tool }: { tool: Tool }) {
         </div>
       </section>
 
+      {related.length > 0 && (
       <nav aria-labelledby="related-heading" className="lg:col-span-2">
         <h2 id="related-heading" className="font-display text-xl font-bold tracking-tight">
           More {SECTIONS[tool.section].label} tools
@@ -54,6 +55,7 @@ export function ToolGuide({ tool }: { tool: Tool }) {
           ))}
         </ul>
       </nav>
+      )}
     </div>
   );
 }
