@@ -144,7 +144,8 @@ export function CarouselTool() {
         context.drawImage(panorama, source.sx, source.sy, source.sWidth, source.sHeight, 0, 0, stripWidth, height);
       }
     } else if (mode === 'row') {
-      const corner = (radius / 100) * SLIDE_WIDTH;
+      // Corners are only offered (and only make sense) with spacing between photos.
+      const corner = gap > 0 ? (radius / 100) * SLIDE_WIDTH : 0;
       rowItems.forEach(({ image, cell, crop: source }) => {
         context.save();
         context.beginPath();

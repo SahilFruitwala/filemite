@@ -46,10 +46,11 @@ export function suggestedSlides(imageAspect: number, shape: SlideShape): number 
 }
 
 /**
- * Spreads photos along the strip so that each one straddles a cut — the part
- * that makes a swipe feel continuous. With one photo fewer than slides, every
- * photo sits right on a cut; otherwise they're evenly spaced. Heights zig-zag
- * a little so the row doesn't look like a grid.
+ * Spreads photos along the strip so that each cut has a photo across it — the
+ * part that makes a swipe feel continuous. Up to one photo per cut, photos sit
+ * on cuts spread across the strip; extra photos go in the middle of slides
+ * between them. With more photos than cuts and slide middles, they're evenly
+ * spaced. Heights zig-zag a little so the row doesn't look like a grid.
  */
 export function arrangeAcrossSeams(
   photos: { id: string; aspect: number }[],
@@ -59,22 +60,52 @@ export function arrangeAcrossSeams(
   const count = photos.length;
   if (!count) return [];
   const total = slides * SLIDE_WIDTH;
-  const step = total / (count + 1);
-  const maxWidth = step * 0.92;
+  const centers = photoCenters(count, slides);
+  const wanted = photos.map(({ aspect }, i) => height * (count > 1 && i % 2 ? 0.56 : 0.66) * aspect);
+  // Split the space between neighbours in proportion to how wide each wants to be,
+  // so a wide photo isn't held to the size of a narrow neighbour.
+  const bounds = [0];
+  for (let i = 0; i < count - 1; i++) {
+    const share = wanted[i] / (wanted[i] + wanted[i + 1]);
+    bounds.push(centers[i] + (centers[i + 1] - centers[i]) * share);
+  }
+  bounds.push(total);
   return photos.map(({ id, aspect }, i) => {
-    const targetHeight = height * (count > 1 && i % 2 ? 0.56 : 0.66);
-    const width = Math.min(maxWidth, targetHeight * aspect, total * 0.9);
+    const lo = bounds[i];
+    const hi = bounds[i + 1];
+    const pad = Math.min(30, (hi - lo) * 0.04);
+    const width = Math.min(hi - lo - pad * 2, wanted[i], total * 0.9);
     const photoHeight = width / aspect;
-    const centerX = step * (i + 1);
+    // Centre on the anchor when there's room; otherwise slide over, keeping the cut inside the photo.
+    const x = clamp(centers[i] - width / 2, lo + pad, hi - pad - width);
     const offset = count > 1 ? (i % 2 ? 0.08 : -0.06) * height : 0;
     const centerY = height / 2 + offset;
     return {
       id,
-      x: Math.round(centerX - width / 2),
+      x: Math.round(x),
       y: Math.round(clamp(centerY - photoHeight / 2, 0, Math.max(0, height - photoHeight))),
       width: Math.round(width),
     };
   });
+}
+
+/** `count` indexes spread evenly over 0…length-1, ends included. */
+function spread(count: number, length: number): number[] {
+  if (count === 1) return [Math.floor((length - 1) / 2)];
+  return Array.from({ length: count }, (_, i) => Math.round((i * (length - 1)) / (count - 1)));
+}
+
+/** Horizontal centres for `count` photos, left to right. */
+function photoCenters(count: number, slides: number): number[] {
+  const cuts = seams(slides);
+  if (count <= cuts.length) return spread(count, cuts.length).map((i) => cuts[i]);
+  const extras = count - cuts.length;
+  if (extras <= slides) {
+    const middles = spread(extras, slides).map((i) => slideX(i) + SLIDE_WIDTH / 2);
+    return [...cuts, ...middles].sort((a, b) => a - b);
+  }
+  const step = (slides * SLIDE_WIDTH) / (count + 1);
+  return Array.from({ length: count }, (_, i) => step * (i + 1));
 }
 
 /** How far a point may be from a guide before it snaps to it, in strip pixels. */
