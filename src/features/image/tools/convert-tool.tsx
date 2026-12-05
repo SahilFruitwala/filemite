@@ -24,9 +24,9 @@ import {
   useProcessingMode,
 } from '@/features/image/lib/processing-mode';
 import { downloadBlob, downloadBlobsAsZip } from '@/lib/download';
-import { formatBytes, plural } from '@/lib/format';
+import { formatBytes } from '@/lib/format';
 import { IMAGES_PER_HOUR, MAX_IMAGE_BATCH } from '@/lib/limits';
-import { useLocalizedTool } from '@/i18n/react';
+import { useLocalizedTool, useUi } from '@/i18n/react';
 import { getTool } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 import type { JobState } from '@/hooks/use-job';
@@ -44,10 +44,10 @@ type Item = {
   error?: string;
 };
 
-const FORMATS: { value: Format; label: string; hint: string }[] = [
-  { value: 'jpeg', label: 'JPG', hint: 'Best for photos and the most widely supported. No transparency.' },
-  { value: 'png', label: 'PNG', hint: 'Lossless and keeps transparency. Larger files.' },
-  { value: 'webp', label: 'WebP', hint: 'Small files that keep transparency. Works on all modern browsers.' },
+const FORMATS: { value: Format; label: string }[] = [
+  { value: 'jpeg', label: 'JPG' },
+  { value: 'png', label: 'PNG' },
+  { value: 'webp', label: 'WebP' },
 ];
 
 /** Shows the converted image once it exists, so the output can be checked before it's saved. */
@@ -67,6 +67,7 @@ function Thumb({ file, converted }: { file: File; converted?: Blob }) {
 
 export function ConvertTool() {
   const localizedTool = useLocalizedTool(tool);
+  const { convert: t, compress: c, common } = useUi();
   const [items, setItems] = useState<Item[]>([]);
   const [format, setFormat] = useState<Format>('jpeg');
   const [quality, setQuality] = useState<Quality>('best');
@@ -89,7 +90,7 @@ export function ConvertTool() {
       [
         problems,
         overflow > 0
-          ? `Up to ${MAX_IMAGE_BATCH} images per batch — ${plural(overflow, 'file')} skipped.`
+          ? c.overflow(MAX_IMAGE_BATCH, overflow)
           : null,
       ]
         .filter(Boolean)
@@ -204,7 +205,7 @@ export function ConvertTool() {
           onFiles={add}
           title={localizedTool.emptyTitle}
           description={localizedTool.emptyDescription}
-          buttonLabel="Choose images"
+          buttonLabel={c.chooseImages}
           hint={hintFor(mode)}
           icon={ImageUp}
         />
@@ -214,7 +215,7 @@ export function ConvertTool() {
       <DropTarget onFiles={add} className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-auto text-sm font-medium">
-            {plural(items.length, 'image')}
+            {c.imageCount(items.length)}
             <span className="ml-2 font-mono text-xs text-muted-foreground">
               {items.length}/{MAX_IMAGE_BATCH}
             </span>
@@ -229,10 +230,10 @@ export function ConvertTool() {
             }}
           >
             <Trash2 />
-            Clear
+            {c.clear}
           </Button>
           {items.length < MAX_IMAGE_BATCH && (
-            <AddFilesButton accept={acceptFor(mode)} multiple onFiles={add} label="Add images" />
+            <AddFilesButton accept={acceptFor(mode)} multiple onFiles={add} label={c.addImages} />
           )}
         </div>
         {notice && <Message tone="error">{notice}</Message>}
@@ -258,7 +259,7 @@ export function ConvertTool() {
                     : item.status === 'done' && item.result
                       ? `${formatBytes(item.file.size)} → ${formatBytes(item.result.blob.size)}`
                       : item.status === 'working'
-                        ? 'Converting…'
+                        ? t.converting
                         : formatBytes(item.file.size)}
                 </p>
               </div>
@@ -267,7 +268,7 @@ export function ConvertTool() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Download ${item.result.name}`}
+                  aria-label={common.downloadFile(item.result.name)}
                   onClick={() => downloadBlob(item.result!.blob, item.result!.name)}
                 >
                   <Download />
@@ -276,7 +277,7 @@ export function ConvertTool() {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Remove ${item.file.name}`}
+                aria-label={`${common.removeFile}: ${item.file.name}`}
                 disabled={running}
                 onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))}
               >
@@ -290,8 +291,8 @@ export function ConvertTool() {
 
   const sidebar = finished ? (
     <ResultPanel
-      title={done.length === items.length ? 'All converted' : `${done.length} of ${items.length} converted`}
-      downloadLabel={done.length === 1 ? 'Download image' : zipping ? 'Zipping…' : 'Download all as ZIP'}
+      title={done.length === items.length ? t.allConverted : t.someConverted(done.length, items.length)}
+      downloadLabel={done.length === 1 ? t.downloadImage : zipping ? t.zipping : t.downloadZip}
       onDownload={() => void downloadAll()}
       onStartOver={() => {
         setItems([]);
@@ -301,33 +302,34 @@ export function ConvertTool() {
     >
       {notice && <Message tone="error">{notice}</Message>}
       <p className="text-sm text-muted-foreground">
-        Saved as <strong className="text-foreground">{FORMATS.find((f) => f.value === convertedTo)?.label}</strong> at
-        full size. Camera metadata such as location isn’t kept.
+        {t.savedBefore}
+        <strong className="text-foreground">{FORMATS.find((f) => f.value === convertedTo)?.label}</strong>
+        {t.savedAfter}
       </p>
       <Button variant="outline" block onClick={() => setConvertedTo(null)}>
-        Change format and convert again
+        {t.changeFormat}
       </Button>
     </ResultPanel>
   ) : (
     <>
-      <Panel title="Convert to">
+      <Panel title={t.convertTo}>
         <div className="space-y-4">
           <Segmented<Format>
-            label="Output format"
+            label={c.outputFormat}
             value={format}
             onChange={setFormat}
             options={FORMATS.map(({ value, label }) => ({ value, label }))}
           />
-          <p className="text-xs leading-5 text-muted-foreground">{FORMATS.find((f) => f.value === format)?.hint}</p>
+          <p className="text-xs leading-5 text-muted-foreground">{t.formatHint[format]}</p>
           {format !== 'png' && (
-            <Field label="Quality">
+            <Field label={c.quality}>
               <Segmented<Quality>
-                label="Quality"
+                label={c.quality}
                 value={quality}
                 onChange={setQuality}
                 options={[
-                  { value: 'best', label: 'Best', title: 'Visually identical to the original' },
-                  { value: 'mid', label: 'Balanced', title: 'Smaller files' },
+                  { value: 'best', label: c.levels.best, title: t.bestTitle },
+                  { value: 'mid', label: c.levels.mid, title: t.balancedTitle },
                 ]}
               />
             </Field>
@@ -336,15 +338,15 @@ export function ConvertTool() {
         </div>
       </Panel>
       <ActionPanel
-        label={items.length ? `Convert ${plural(items.length, 'image')}` : 'Convert'}
-        disabledReason={items.length ? null : 'Add one or more images.'}
+        label={items.length ? t.convertN(items.length) : t.convert}
+        disabledReason={items.length ? null : t.addSome}
         job={job}
         onRun={() => void convert()}
       />
       <p className="px-1 text-xs leading-5 text-muted-foreground">
         {mode === 'browser'
-          ? 'Images are converted on your device and never uploaded.'
-          : `Images are processed in memory and never stored. Up to ${IMAGES_PER_HOUR} images an hour.`}
+          ? t.browserNote
+          : t.serverNote(IMAGES_PER_HOUR)}
       </p>
     </>
   );

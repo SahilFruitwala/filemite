@@ -153,6 +153,30 @@ export const en = {
     resizeTo: (w: number, h: number) => `Resize to ${w}×${h}`,
     resizeImage: 'Resize image',
   },
+  convert: {
+    formatHint: {
+      jpeg: 'Best for photos and the most widely supported. No transparency.',
+      png: 'Lossless and keeps transparency. Larger files.',
+      webp: 'Small files that keep transparency. Works on all modern browsers.',
+    },
+    converting: 'Converting…',
+    allConverted: 'All converted',
+    someConverted: (done: number, total: number) => `${done} of ${total} converted`,
+    downloadImage: 'Download image',
+    zipping: 'Zipping…',
+    downloadZip: 'Download all as ZIP',
+    savedBefore: 'Saved as ',
+    savedAfter: ' at full size. Camera metadata such as location isn’t kept.',
+    changeFormat: 'Change format and convert again',
+    convertTo: 'Convert to',
+    bestTitle: 'Visually identical to the original',
+    balancedTitle: 'Smaller files',
+    convert: 'Convert',
+    convertN: (n: number) => `Convert ${n} ${n === 1 ? 'image' : 'images'}`,
+    addSome: 'Add one or more images.',
+    browserNote: 'Images are converted on your device and never uploaded.',
+    serverNote: (perHour: number) => `Images are processed in memory and never stored. Up to ${perHour} images an hour.`,
+  },
 };
 
 export type Ui = typeof en;
