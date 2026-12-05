@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOCALES, LOCALE_INFO, TOOL_TEXT, localePath, localizeTool, negotiateLocale, splitLocale, getMessages } from '@/i18n';
+import { LOCALES, LOCALE_INFO, TOOL_TEXT, getSiteFaqs, getToolContent, localePath, localizeTool, negotiateLocale, splitLocale, getMessages } from '@/i18n';
 import { detectRedirect, readLocaleCookie } from '@/i18n/detect';
+import { formatBytes } from '@/lib/format';
+import { IMAGES_PER_HOUR, MAX_IMAGE_BATCH, MAX_IMAGE_BYTES } from '@/lib/limits';
 import { createLocaleRewrite } from '@/i18n/router';
 import { seoHead, toolHead } from '@/lib/seo';
 import { tools } from '@/lib/tools';
@@ -156,5 +158,35 @@ describe('language detection', () => {
     expect(readLocaleCookie('fm_lang=zh')).toBe('zh');
     expect(readLocaleCookie('xfm_lang=zh')).toBeNull();
     expect(readLocaleCookie(undefined)).toBeNull();
+  });
+});
+
+describe('guide copy', () => {
+  it.each(TRANSLATED)('%s mirrors the English steps and FAQs for every tool', (locale) => {
+    for (const tool of tools) {
+      const en = getToolContent(tool.id, 'en');
+      const local = getToolContent(tool.id, locale);
+      expect(local, tool.id).not.toBe(en);
+      expect(local.steps.length, `${tool.id} steps`).toBe(en.steps.length);
+      expect(local.faqs.length, `${tool.id} faqs`).toBe(en.faqs.length);
+      for (const text of [local.summary, ...local.steps, ...local.faqs.flatMap((f) => [f.question, f.answer])]) {
+        expect(text.trim().length, tool.id).toBeGreaterThan(2);
+      }
+    }
+  });
+
+  it.each(TRANSLATED)('%s mirrors the site FAQ', (locale) => {
+    const en = getSiteFaqs('en');
+    const local = getSiteFaqs(locale);
+    expect(local).not.toBe(en);
+    expect(local.length).toBe(en.length);
+  });
+
+  it.each(TRANSLATED)('%s states the real upload limits', (locale) => {
+    // Batch size, per-image size and hourly quota come from limits.ts and must survive translation.
+    const answers = getToolContent('image-compress', locale).faqs.map((f) => f.answer).join(' ');
+    expect(answers).toContain(String(MAX_IMAGE_BATCH));
+    expect(answers).toContain(formatBytes(MAX_IMAGE_BYTES));
+    expect(getSiteFaqs(locale).map((f) => f.answer).join(' ')).toContain(String(IMAGES_PER_HOUR));
   });
 });

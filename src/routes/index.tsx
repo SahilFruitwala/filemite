@@ -7,10 +7,9 @@ import { FaqList } from '@/components/tool/faq-list';
 import { buttonVariants } from '@/components/ui/button';
 import { formatBytes } from '@/lib/format';
 import { IMAGES_PER_HOUR, MAX_IMAGE_BATCH, MAX_IMAGE_BYTES } from '@/lib/limits';
-import { getMessages } from '@/i18n';
-import { useLocalizedTools, useMessages } from '@/i18n/react';
+import { getMessages, getSiteFaqs } from '@/i18n';
+import { useLocale, useLocalizedTools, useMessages } from '@/i18n/react';
 import { homeJsonLd, seoHead } from '@/lib/seo';
-import { siteFaqs } from '@/lib/tool-content';
 import { SECTIONS, tools, toolsIn, type Section } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -43,6 +42,7 @@ const PROMISE_ICONS = [LockKeyhole, UserX, Gauge] as const;
 
 function HomePage() {
   const { home } = useMessages();
+  const locale = useLocale();
   const PROMISES = [
     { icon: PROMISE_ICONS[0], ...home.promises.nothingStored },
     { icon: PROMISE_ICONS[1], ...home.promises.noAccount },
@@ -54,7 +54,7 @@ function HomePage() {
   ];
   return (
     <>
-      <JsonLd data={homeJsonLd()} />
+      <JsonLd data={homeJsonLd(locale)} />
       <section className="relative overflow-hidden border-b border-border">
         <div aria-hidden className="bg-glow animate-drift absolute -inset-[5%]" />
         <div
@@ -163,7 +163,7 @@ function HomePage() {
           >
             {home.faqHeading}
           </h2>
-          <FaqList faqs={siteFaqs} />
+          <FaqList faqs={getSiteFaqs(locale)} />
         </section>
       </div>
     </>

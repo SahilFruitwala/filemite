@@ -4,14 +4,13 @@ import {
   CONTACT,
   OG_IMAGE,
   OG_IMAGE_ALT,
-  SITE_DESCRIPTION,
   SITE_NAME,
   SOCIAL_LINKS,
   SOURCE_URL,
   SITE_URL,
 } from './site';
-import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, localePath, localizeTool, type Locale } from '@/i18n';
-import { siteFaqs, toolContent, type Faq } from './tool-content';
+import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, getMessages, getSiteFaqs, getToolContent, localePath, localizeTool, type Locale } from '@/i18n';
+import type { Faq } from './tool-content';
 import { SECTIONS, tools, type Tool } from './tools';
 
 export { SITE_URL };
@@ -164,36 +163,42 @@ export function toolJsonLd(tool: Tool, locale: Locale = DEFAULT_LOCALE) {
           { '@type': 'ListItem', position: 3, name: tool.title, item: url },
         ],
       },
-      faqPage(toolContent[tool.id].faqs),
+      faqPage(getToolContent(tool.id, locale).faqs),
     ],
   };
 }
 
 /** schema.org graph for the home page: the tool catalogue and the site FAQ. */
-export function homeJsonLd() {
+export function homeJsonLd(locale: Locale = DEFAULT_LOCALE) {
+  const { site } = getMessages(locale);
+  const home = `${SITE_URL}${localePath('/', locale)}`.replace(/\/$/, '');
   return {
     '@context': CONTEXT,
     '@graph': [
       {
         '@type': 'WebPage',
-        '@id': `${SITE_URL}/#webpage`,
-        url: SITE_URL,
-        name: HOME_TITLE,
-        description: SITE_DESCRIPTION,
+        '@id': `${home}#webpage`,
+        url: home,
+        name: site.homeTitle,
+        description: site.description,
+        inLanguage: LOCALE_INFO[locale].hreflang,
         isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
       },
       {
         '@type': 'ItemList',
         name: `${SITE_NAME} tools`,
         numberOfItems: tools.length,
-        itemListElement: tools.map((tool, index) => ({
-          '@type': 'ListItem',
-          position: index + 1,
-          name: tool.title,
-          url: `${SITE_URL}${tool.href}`,
-        })),
+        itemListElement: tools.map((base, index) => {
+          const tool = localizeTool(base, locale);
+          return {
+            '@type': 'ListItem',
+            position: index + 1,
+            name: tool.title,
+            url: `${SITE_URL}${localePath(tool.href, locale)}`,
+          };
+        }),
       },
-      faqPage(siteFaqs),
+      faqPage(getSiteFaqs(locale)),
     ],
   };
 }

@@ -61,7 +61,7 @@ export const en = {
     },
   },
   guide: {
-    howTo: (tool: string) => `How to use ${tool}`,
+    howTo: (tool: string) => `How to use ${tool.toLowerCase()}`,
     faq: 'Frequently asked questions',
     more: (section: string) => `More ${section} tools`,
   },

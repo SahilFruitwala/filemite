@@ -1,13 +1,13 @@
 import { Link } from '@tanstack/react-router';
 
 import { FaqList } from '@/components/tool/faq-list';
-import { toolContent } from '@/lib/tool-content';
-import { useLocalizedTools, useMessages } from '@/i18n/react';
+import { getToolContent } from '@/i18n';
+import { useLocale, useLocalizedTools, useMessages } from '@/i18n/react';
 import { toolsIn, type Tool } from '@/lib/tools';
 
 /** Plain-language explanation under a tool: what it does, how to use it, common questions. */
 export function ToolGuide({ tool }: { tool: Tool }) {
-  const { summary, steps, faqs } = toolContent[tool.id];
+  const { summary, steps, faqs } = getToolContent(tool.id, useLocale());
   const { guide, sections } = useMessages();
   const related = useLocalizedTools(toolsIn(tool.section)).filter((item) => item.id !== tool.id);
 
@@ -15,7 +15,7 @@ export function ToolGuide({ tool }: { tool: Tool }) {
     <div className="mt-16 grid gap-12 border-t border-border pt-12 lg:grid-cols-[1fr_1.2fr]">
       <section aria-labelledby="how-heading">
         <h2 id="how-heading" className="font-display text-2xl font-bold tracking-tight">
-          {guide.howTo(tool.title.toLowerCase())}
+          {guide.howTo(tool.title)}
         </h2>
         <p className="mt-3 text-[15px] leading-7 text-muted-foreground">{summary}</p>
         <ol className="mt-6 space-y-3">
