@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('pdf-compress');
 
 export const Route = createFileRoute('/pdf/compress')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <PdfToolPage tool={tool}>
       <CompressTool />

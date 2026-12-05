@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('image-palette');
 
 export const Route = createFileRoute('/image/palette')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <ToolPage tool={tool}>
       <PaletteTool />

@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('image-collage');
 
 export const Route = createFileRoute('/image/collage')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <ToolPage tool={tool}>
       <CollageTool />

@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('image-gif');
 
 export const Route = createFileRoute('/image/gif')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <ToolPage tool={tool}>
       <GifTool />

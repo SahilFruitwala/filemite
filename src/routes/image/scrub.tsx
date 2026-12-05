@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('image-scrub');
 
 export const Route = createFileRoute('/image/scrub')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <ToolPage tool={tool}>
       <ScrubTool />

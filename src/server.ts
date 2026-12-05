@@ -1,6 +1,7 @@
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
+import { splitLocale } from '@/i18n/config';
 import { SITE_URL } from '@/lib/site';
 import { markdownResponse, notFoundMarkdown, pageMarkdown, wantsMarkdown } from '@/server/markdown';
 import { securityHeaders } from '@/server/security-headers';
@@ -80,7 +81,7 @@ export default createServerEntry({
 
     const headOnly = request.method === 'HEAD';
     const markdown = (headOnly || request.method === 'GET') && wantsMarkdown(request.headers.get('accept'));
-    const page = markdown ? pageMarkdown(url.pathname) : null;
+    const page = markdown ? pageMarkdown(splitLocale(url.pathname).path) : null;
 
     let response = page === null ? await handler.fetch(request) : markdownResponse(page, 200, headOnly);
     // The page renderer answers 406 JSON to a non-HTML Accept on a path it has no page for.

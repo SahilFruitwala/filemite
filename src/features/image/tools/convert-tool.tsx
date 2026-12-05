@@ -26,6 +26,7 @@ import {
 import { downloadBlob, downloadBlobsAsZip } from '@/lib/download';
 import { formatBytes, plural } from '@/lib/format';
 import { IMAGES_PER_HOUR, MAX_IMAGE_BATCH } from '@/lib/limits';
+import { useLocalizedTool } from '@/i18n/react';
 import { getTool } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 import type { JobState } from '@/hooks/use-job';
@@ -65,6 +66,7 @@ function Thumb({ file, converted }: { file: File; converted?: Blob }) {
 }
 
 export function ConvertTool() {
+  const localizedTool = useLocalizedTool(tool);
   const [items, setItems] = useState<Item[]>([]);
   const [format, setFormat] = useState<Format>('jpeg');
   const [quality, setQuality] = useState<Quality>('best');
@@ -200,8 +202,8 @@ export function ConvertTool() {
           accept={acceptFor(mode)}
           multiple
           onFiles={add}
-          title={tool.emptyTitle}
-          description={tool.emptyDescription}
+          title={localizedTool.emptyTitle}
+          description={localizedTool.emptyDescription}
           buttonLabel="Choose images"
           hint={hintFor(mode)}
           icon={ImageUp}

@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('image-crop');
 
 export const Route = createFileRoute('/image/crop')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <ToolPage tool={tool}>
       <CropTool />

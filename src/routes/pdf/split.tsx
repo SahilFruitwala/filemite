@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('pdf-split');
 
 export const Route = createFileRoute('/pdf/split')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <PdfToolPage tool={tool}>
       <SplitTool />

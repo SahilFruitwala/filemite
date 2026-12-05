@@ -45,6 +45,7 @@ import {
 import { downloadFile, type OutputFile } from "@/lib/download";
 import { formatBytes, plural } from "@/lib/format";
 import { mergeFiles } from "@/features/pdf/lib/engine";
+import { useLocalizedTool } from '@/i18n/react';
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,7 @@ const tool = getTool("pdf-merge");
 type MergeResult = OutputFile & { pageCount: number };
 
 export function MergeTool() {
+  const localizedTool = useLocalizedTool(tool);
   const documents = usePdfDocuments({ multiple: true });
   const { documents: docs, setDocuments } = documents;
   const [bookmarks, setBookmarks] = useState(true);
@@ -112,8 +114,8 @@ export function MergeTool() {
           accept={PDF_ACCEPT}
           multiple
           onFiles={add}
-          title={tool.emptyTitle}
-          description={tool.emptyDescription}
+          title={localizedTool.emptyTitle}
+          description={localizedTool.emptyDescription}
           buttonLabel="Choose PDFs"
           hint={PDF_HINT_MULTIPLE}
           icon={FileUp}

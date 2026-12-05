@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('creator-carousel');
 
 export const Route = createFileRoute('/creator/carousel')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <ToolPage tool={tool}>
       <CarouselTool />

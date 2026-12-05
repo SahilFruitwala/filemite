@@ -10,6 +10,7 @@ import {
   SOURCE_URL,
   SITE_URL,
 } from './site';
+import { DEFAULT_LOCALE, LOCALES, LOCALE_INFO, localePath, localizeTool, type Locale } from '@/i18n';
 import { siteFaqs, toolContent, type Faq } from './tool-content';
 import { SECTIONS, tools, type Tool } from './tools';
 
@@ -27,12 +28,19 @@ interface SeoOptions {
   /** Open Graph type; articles also get published-time tags. */
   type?: 'website' | 'article';
   publishedTime?: string;
+  /**
+   * Set only on pages that are translated. Without it the page is treated as English-only:
+   * its canonical is the English URL (so /es/about doesn't compete with /about) and it
+   * advertises no language alternates.
+   */
+  locale?: Locale;
 }
 
 /** Builds a TanStack Router `head()` result with title, description, OG/Twitter tags and canonical link. */
-export function seoHead({ title, description, keywords, path, image, imageAlt, type, publishedTime }: SeoOptions) {
+export function seoHead({ title, description, keywords, path, image, imageAlt, type, publishedTime, locale }: SeoOptions) {
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
-  const canonical = path !== undefined ? `${SITE_URL}${path === '/' ? '' : path}` : undefined;
+  const urlFor = (code: Locale) => `${SITE_URL}${path === '/' ? localePath('/', code).replace(/^\/$/, '') : localePath(path ?? '', code)}`;
+  const canonical = path !== undefined ? urlFor(locale ?? DEFAULT_LOCALE) : undefined;
   const ogImage = image ? (image.startsWith('http') ? image : `${SITE_URL}${image}`) : OG_IMAGE;
   const ogImageAlt = image ? (imageAlt ?? title) : OG_IMAGE_ALT;
   return {
@@ -51,16 +59,28 @@ export function seoHead({ title, description, keywords, path, image, imageAlt, t
       { name: 'twitter:description', content: description },
       { name: 'twitter:image', content: ogImage },
     ],
-    links: canonical ? [{ rel: 'canonical', href: canonical }] : [],
+    links: canonical
+      ? [
+          { rel: 'canonical', href: canonical },
+          ...(locale
+            ? [
+                ...LOCALES.map((code) => ({ rel: 'alternate', hrefLang: LOCALE_INFO[code].hreflang, href: urlFor(code) })),
+                { rel: 'alternate', hrefLang: 'x-default', href: urlFor(DEFAULT_LOCALE) },
+              ]
+            : []),
+        ]
+      : [],
   };
 }
 
-export function toolHead(tool: Tool) {
+export function toolHead(base: Tool, locale: Locale = DEFAULT_LOCALE) {
+  const tool = localizeTool(base, locale);
   return seoHead({
     title: tool.seoTitle,
     description: tool.seoDescription,
     keywords: tool.keywords,
     path: tool.href,
+    locale,
   });
 }
 
@@ -115,8 +135,8 @@ function faqPage(faqs: Faq[]) {
 }
 
 /** schema.org graph for a tool page: the app, its breadcrumb trail and its FAQ. */
-export function toolJsonLd(tool: Tool) {
-  const url = `${SITE_URL}${tool.href}`;
+export function toolJsonLd(tool: Tool, locale: Locale = DEFAULT_LOCALE) {
+  const url = `${SITE_URL}${localePath(tool.href, locale)}`;
   const section = SECTIONS[tool.section];
   return {
     '@context': CONTEXT,
@@ -131,7 +151,7 @@ export function toolJsonLd(tool: Tool) {
         operatingSystem: 'Any (web browser)',
         browserRequirements: 'Requires JavaScript',
         isAccessibleForFree: true,
-        inLanguage: 'en',
+        inLanguage: LOCALE_INFO[locale].hreflang,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         publisher: { '@id': ORGANIZATION_ID },
         isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },

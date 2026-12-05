@@ -51,6 +51,23 @@ src/
   server.ts               server entry: legacy-URL redirects, security headers
 ```
 
+## Languages
+
+English lives at the unprefixed URLs and every other language under `/<code>/…` (for example `/es/pdf/merge`). Routes stay language-free internally: `src/i18n/router.ts` plugs into the router's `rewrite` option, strips the prefix before matching and puts it back on every generated link, so `<Link>` and `useNavigate` work unchanged.
+
+```
+src/i18n/
+  config.ts          locale list, path helpers, Accept-Language negotiation
+  router.ts          the router rewrite pair
+  messages/<code>.ts site chrome and home page strings (typed against en.ts)
+  content/<code>.ts  per-tool title, description, SEO text and drop-zone copy
+  react.tsx          LocaleProvider, useMessages, useLocalizedTool(s)
+```
+
+Translated pages get a self-referencing canonical, `hreflang` alternates and sitemap entries. Pages with no translation yet (about, blog, legal, comparison pages) still render under `/es/…` but canonical to their English URL, so they don't compete with it in search.
+
+To add a language: add it to `LOCALES` and `LOCALE_INFO`, create `messages/<code>.ts` and `content/<code>.ts`, and register them in `src/i18n/index.ts`. `src/i18n/i18n.test.ts` fails if a locale's message shape drifts from English or a tool is missing a translation. Anything not translated falls back to English. Not yet translated: the controls inside each tool, the per-tool guide (steps and FAQs), the site FAQ, and the static pages.
+
 ## Design
 
 Warm paper-and-ink neutrals with one accent per section — tangerine for image tools, cobalt for PDF tools — set by a `data-section` attribute that remaps `--primary`. Bricolage Grotesque for display, Geist for UI, Geist Mono for numbers and labels. Light, dark and system themes. Tokens live in `src/styles/app.css`.

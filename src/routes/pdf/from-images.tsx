@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('pdf-from-images');
 
 export const Route = createFileRoute('/pdf/from-images')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <PdfToolPage tool={tool}>
       <FromImagesTool />

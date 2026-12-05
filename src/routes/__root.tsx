@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
-import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouterState } from '@tanstack/react-router';
 import bricolageFont from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url';
 import geistFont from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 import { initAnalytics } from '@/lib/capture';
+import { getMessages, LOCALE_INFO, splitLocale } from '@/i18n';
+import { LocaleProvider, useMessages } from '@/i18n/react';
 
 import { SiteFooter } from '@/components/shell/site-footer';
 import { SiteHeader } from '@/components/shell/site-header';
@@ -12,17 +14,21 @@ import { organizationJsonLd, personJsonLd } from '@/lib/seo';
 import {
   OG_IMAGE,
   OG_IMAGE_ALT,
-  SITE_DESCRIPTION,
   SITE_NAME,
-  SITE_TAGLINE,
   SITE_URL,
 } from '@/lib/site';
 import appCss from '@/styles/app.css?url';
 
-const TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`;
+/** The visitor-facing URL still has the `/es` prefix the router strips internally. */
+const localeOfHref = (href: string) => splitLocale(href.split(/[?#]/)[0] ?? '/').locale;
 
-export const Route = createRootRoute({
-  head: () => ({
+export const Route = createRootRouteWithContext<{ _?: never }>()({
+  head: ({ match }) => {
+    const locale = match.context.locale;
+    const { site } = getMessages(locale);
+    const TITLE = `${SITE_NAME} — ${site.tagline}`;
+    const SITE_DESCRIPTION = site.description;
+    return {
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
@@ -41,7 +47,7 @@ export const Route = createRootRoute({
       { property: 'og:url', content: SITE_URL },
       { property: 'og:site_name', content: SITE_NAME },
       { property: 'og:type', content: 'website' },
-      { property: 'og:locale', content: 'en_US' },
+      { property: 'og:locale', content: LOCALE_INFO[locale].og },
       { property: 'og:image', content: OG_IMAGE },
       { property: 'og:image:type', content: 'image/png' },
       { property: 'og:image:width', content: '1200' },
@@ -77,27 +83,30 @@ export const Route = createRootRoute({
           name: SITE_NAME,
           url: SITE_URL,
           description: SITE_DESCRIPTION,
-          inLanguage: 'en',
+          inLanguage: LOCALE_INFO[locale].hreflang,
           publisher: { '@id': organizationJsonLd()['@id'] },
           author: personJsonLd(),
         }),
       },
       { type: 'application/ld+json', children: JSON.stringify(organizationJsonLd()) },
     ],
-  }),
+    };
+  },
+  beforeLoad: ({ location }: { location: { publicHref: string } }) => ({ locale: localeOfHref(location.publicHref) }),
   shellComponent: RootDocument,
   component: RootLayout,
   notFoundComponent: NotFoundPage,
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const locale = localeOfHref(useRouterState({ select: (state) => state.location.publicHref }));
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={LOCALE_INFO[locale].hreflang} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
-        {children}
+        <LocaleProvider locale={locale}>{children}</LocaleProvider>
         <Scripts />
       </body>
     </html>
@@ -105,6 +114,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 }
 
 function RootLayout() {
+  const messages = useMessages();
   // The worker only caches static assets and pages; it skips /api and /ingest.
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -122,7 +132,7 @@ function RootLayout() {
           href="#main"
           className="sr-only z-[60] rounded-md bg-foreground px-3 py-2 text-sm text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
-          Skip to content
+          {messages.nav.skip}
         </a>
         <SiteHeader />
         <main id="main" className="flex-1">

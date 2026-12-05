@@ -13,7 +13,9 @@ import {
 } from 'lucide-react';
 
 import { LogoMark, Wordmark } from '@/components/shell/logo';
+import { LanguageSwitch } from '@/components/shell/language-switch';
 import { ThemeSwitch } from '@/components/shell/theme';
+import { useLocalizedTools, useMessages } from '@/i18n/react';
 import { SECTIONS, sectionForPath, toolsIn, type Section } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +31,7 @@ export function SiteHeader() {
     select: (state) => state.location.pathname,
   });
   const section = sectionForPath(pathname);
+  const { nav } = useMessages();
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
@@ -36,7 +39,7 @@ export function SiteHeader() {
         <Link
           to="/"
           className="group flex items-center gap-2 justify-self-start rounded-md"
-          aria-label="Home"
+          aria-label={nav.home}
         >
           <LogoMark />
           <span className="max-[359px]:hidden">
@@ -46,7 +49,8 @@ export function SiteHeader() {
 
         <SiteNav section={section} pathname={pathname} />
 
-        <div className="flex items-center justify-self-end">
+        <div className="flex items-center gap-1 justify-self-end">
+          <LanguageSwitch />
           <ThemeSwitch />
         </div>
       </div>
@@ -57,9 +61,9 @@ export function SiteHeader() {
 }
 
 const PAGE_LINKS = [
-  { to: '/blog', label: 'Blog' },
-  { to: '/alternatives', label: 'Compare' },
-  { to: '/about', label: 'About' },
+  { to: '/blog', key: 'blog' },
+  { to: '/alternatives', key: 'compare' },
+  { to: '/about', key: 'about' },
 ] as const;
 
 /** One item style for every entry in the header nav, so tools and pages read as one control. */
@@ -74,6 +78,7 @@ const navItem = (active: boolean) =>
  * Below md the pages fold into a "More" item inside the same pill.
  */
 function SiteNav({ section, pathname }: { section: Section | null; pathname: string }) {
+  const { nav, sections } = useMessages();
   const [open, setOpen] = useState(false);
   const isActive = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
   const pageActive = PAGE_LINKS.some(({ to }) => isActive(to));
@@ -86,7 +91,7 @@ function SiteNav({ section, pathname }: { section: Section | null; pathname: str
   }, [open]);
 
   return (
-    <nav aria-label="Main" className="relative flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
+    <nav aria-label={nav.main} className="relative flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
       {SECTION_ORDER.map((id) => {
         const active = section === id;
         const SectionIcon = SECTION_ICONS[id];
@@ -99,21 +104,21 @@ function SiteNav({ section, pathname }: { section: Section | null; pathname: str
             className={navItem(active)}
           >
             <SectionIcon aria-hidden className={cn('size-4 max-sm:hidden', active && 'text-primary')} />
-            {SECTIONS[id].label}
+            {sections[id].label}
           </Link>
         );
       })}
 
       <span aria-hidden className="mx-1 h-4 w-px bg-border" />
 
-      {PAGE_LINKS.map(({ to, label }) => (
+      {PAGE_LINKS.map(({ to, key }) => (
         <Link
           key={to}
           to={to}
           aria-current={isActive(to) ? 'page' : undefined}
           className={cn(navItem(isActive(to)), 'max-md:hidden')}
         >
-          {label}
+          {nav[key]}
         </Link>
       ))}
 
@@ -125,7 +130,7 @@ function SiteNav({ section, pathname }: { section: Section | null; pathname: str
         className={cn(navItem(pageActive || open), 'md:hidden')}
       >
         {open ? <X aria-hidden className="size-4" /> : <Menu aria-hidden className="size-4" />}
-        <span className="max-[400px]:sr-only">More</span>
+        <span className="max-[400px]:sr-only">{nav.more}</span>
       </button>
 
       {open && (
@@ -135,7 +140,7 @@ function SiteNav({ section, pathname }: { section: Section | null; pathname: str
             id="page-menu"
             className="sticker animate-in fade-in slide-in-from-top-1 absolute right-0 top-full z-50 mt-2 w-44 rounded-xl bg-card p-1.5 duration-150 md:hidden"
           >
-            {PAGE_LINKS.map(({ to, label }) => (
+            {PAGE_LINKS.map(({ to, key }) => (
               <Link
                 key={to}
                 to={to}
@@ -146,7 +151,7 @@ function SiteNav({ section, pathname }: { section: Section | null; pathname: str
                   isActive(to) && 'bg-muted',
                 )}
               >
-                {label}
+                {nav[key]}
               </Link>
             ))}
           </div>
@@ -160,7 +165,8 @@ function ToolTabs({ section, pathname }: { section: Section; pathname: string })
   const scroller = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
   const [menuOpen, setMenuOpen] = useState(false);
-  const tools = toolsIn(section);
+  const { nav, sections } = useMessages();
+  const tools = useLocalizedTools(toolsIn(section));
 
   const measure = useCallback(() => {
     const el = scroller.current;
@@ -201,7 +207,7 @@ function ToolTabs({ section, pathname }: { section: Section; pathname: string })
       <div className="mx-auto flex w-full max-w-7xl items-center px-2 sm:px-4 lg:px-6">
         <div className="relative min-w-0 flex-1">
           <div ref={scroller} onScroll={measure} className="scrollbar-none overflow-x-auto">
-            <nav aria-label={SECTIONS[section].title} className="flex min-w-max">
+            <nav aria-label={sections[section].title} className="flex min-w-max">
               {tools.map((tool) => {
                 const active = pathname === tool.href;
                 const Icon = tool.icon;
@@ -244,7 +250,7 @@ function ToolTabs({ section, pathname }: { section: Section; pathname: string })
           )}
         >
           {menuOpen ? <X className="size-4" /> : <LayoutGrid className="size-4" />}
-          <span className="max-sm:sr-only">All {tools.length}</span>
+          <span className="max-sm:sr-only">{nav.allTools(tools.length)}</span>
         </button>
       </div>
 

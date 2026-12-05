@@ -7,17 +7,20 @@ import { FaqList } from '@/components/tool/faq-list';
 import { buttonVariants } from '@/components/ui/button';
 import { formatBytes } from '@/lib/format';
 import { IMAGES_PER_HOUR, MAX_IMAGE_BATCH, MAX_IMAGE_BYTES } from '@/lib/limits';
-import { HOME_TITLE, homeJsonLd, seoHead } from '@/lib/seo';
-import { SITE_DESCRIPTION } from '@/lib/site';
+import { getMessages } from '@/i18n';
+import { useLocalizedTools, useMessages } from '@/i18n/react';
+import { homeJsonLd, seoHead } from '@/lib/seo';
 import { siteFaqs } from '@/lib/tool-content';
 import { SECTIONS, tools, toolsIn, type Section } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/')({
-  head: () =>
-    seoHead({
-      title: HOME_TITLE,
-      description: SITE_DESCRIPTION,
+  head: ({ match }) => {
+    const { site } = getMessages(match.context.locale);
+    return seoHead({
+      locale: match.context.locale,
+      title: site.homeTitle,
+      description: site.description,
       keywords: [
         'Filemite PDF tools',
         'Filemite',
@@ -31,29 +34,24 @@ export const Route = createFileRoute('/')({
         'free image tools',
       ],
       path: '/',
-    }),
+    });
+  },
   component: HomePage,
 });
 
-const PROMISES = [
-  {
-    icon: LockKeyhole,
-    title: 'Nothing is stored',
-    text: 'Images are processed in memory and discarded the moment you get the result. PDFs never leave your device at all.',
-  },
-  {
-    icon: UserX,
-    title: 'No account, no watermark',
-    text: 'Open a tool and use it. No sign-up, no email, nothing stamped on your files.',
-  },
-  {
-    icon: Gauge,
-    title: 'Fast for everyone',
-    text: `Fair-use limits — ${MAX_IMAGE_BATCH} images per batch, ${formatBytes(MAX_IMAGE_BYTES)} each, ${IMAGES_PER_HOUR} an hour — keep the servers quick for every visitor.`,
-  },
-];
+const PROMISE_ICONS = [LockKeyhole, UserX, Gauge] as const;
 
 function HomePage() {
+  const { home } = useMessages();
+  const PROMISES = [
+    { icon: PROMISE_ICONS[0], ...home.promises.nothingStored },
+    { icon: PROMISE_ICONS[1], ...home.promises.noAccount },
+    {
+      icon: PROMISE_ICONS[2],
+      title: home.promises.fast.title,
+      text: home.promises.fast.text(MAX_IMAGE_BATCH, formatBytes(MAX_IMAGE_BYTES), IMAGES_PER_HOUR),
+    },
+  ];
   return (
     <>
       <JsonLd data={homeJsonLd()} />
@@ -69,10 +67,10 @@ function HomePage() {
           <div>
             <ul className="mb-7 flex flex-wrap items-center gap-2.5 font-mono text-[11px] font-semibold tracking-wide uppercase">
               {[
-                { text: `${tools.length} tools`, cls: 'bg-foreground text-background -rotate-3' },
-                { text: '100% free', cls: 'bg-sun text-ink rotate-2' },
-                { text: 'no sign-up', cls: 'bg-mint text-ink -rotate-1' },
-                { text: 'nothing stored', cls: 'bg-card text-foreground rotate-3' },
+                { text: home.stickers.tools(tools.length), cls: 'bg-foreground text-background -rotate-3' },
+                { text: home.stickers.free, cls: 'bg-sun text-ink rotate-2' },
+                { text: home.stickers.noSignup, cls: 'bg-mint text-ink -rotate-1' },
+                { text: home.stickers.nothingStored, cls: 'bg-card text-foreground rotate-3' },
               ].map((sticker, i) => (
                 // Pop and wiggle sit on separate elements: if hover swapped the
                 // pop animation out, it would replay from scale 0 on mouse-out.
@@ -93,10 +91,10 @@ function HomePage() {
               ))}
             </ul>
             <h1 className="font-display text-[2.9rem] leading-[0.98] font-bold tracking-tighter sm:text-6xl lg:text-[5.25rem]">
-              Filemite PDF tools
+              {home.headlineTop}
               <br />
               <span className="squiggle">
-                <span className="text-gradient text-gradient-animated">& image tools.</span>
+                <span className="text-gradient text-gradient-animated">{home.headlineAccent}</span>
                 <svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden>
                   <path
                     d="M3 12 C 30 2, 50 18, 78 10 S 125 2, 152 11 S 205 19, 232 9 S 280 4, 297 10"
@@ -109,9 +107,7 @@ function HomePage() {
               </span>
             </h1>
             <p className="mt-6 max-w-xl animate-in slide-in-from-bottom-2 text-lg leading-8 text-muted-foreground delay-150 duration-700 fill-mode-both">
-              Compress, convert and mark up images. Merge, sign, redact and shrink PDFs. Small,
-              focused tools that each do one job really well. Free, private, and fast enough that
-              you'll forget to make tea.
+              {home.lead}
             </p>
             <div className="mt-8 flex animate-in slide-in-from-bottom-2 flex-wrap gap-3 delay-300 duration-700 fill-mode-both">
               <Link
@@ -119,7 +115,7 @@ function HomePage() {
                 data-section="image"
                 className={buttonVariants({ size: 'xl' })}
               >
-                Compress images
+                {home.ctaImages}
                 <ArrowRight />
               </Link>
               <Link
@@ -127,7 +123,7 @@ function HomePage() {
                 data-section="pdf"
                 className={buttonVariants({ size: 'xl' })}
               >
-                Merge PDFs
+                {home.ctaPdf}
                 <ArrowRight />
               </Link>
             </div>
@@ -165,7 +161,7 @@ function HomePage() {
             id="faq-heading"
             className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl"
           >
-            Questions, answered
+            {home.faqHeading}
           </h2>
           <FaqList faqs={siteFaqs} />
         </section>
@@ -175,14 +171,15 @@ function HomePage() {
 }
 
 function SectionGrid({ section }: { section: Section }) {
-  const meta = SECTIONS[section];
-  const list = toolsIn(section);
+  const { home, sections } = useMessages();
+  const meta = { ...SECTIONS[section], ...sections[section] };
+  const list = useLocalizedTools(toolsIn(section));
   return (
     <section data-section={section} aria-labelledby={`${section}-heading`} className="reveal">
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="eyebrow mb-2">
-            {meta.label} · {String(list.length).padStart(2, '0')} tools
+            {meta.label} · {home.toolsCount(list.length)}
           </p>
           <h2
             id={`${section}-heading`}
@@ -234,7 +231,7 @@ function SectionGrid({ section }: { section: Section }) {
               <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <Where className="size-3.5" />
-                  {tool.processing === 'browser' ? 'In your browser' : 'In memory'}
+                  {tool.processing === 'browser' ? home.inBrowser : home.inMemory}
                 </span>
                 <span className="flex size-7 items-center justify-center rounded-full border-2 border-ink bg-primary text-primary-foreground opacity-0 transition-[opacity,transform] -translate-x-2 group-hover:translate-x-0 group-hover:opacity-100">
                   <ArrowRight className="size-3.5" />

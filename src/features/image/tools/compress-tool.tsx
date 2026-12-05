@@ -55,6 +55,7 @@ import {
   MAX_IMAGE_BATCH,
   MAX_IMAGE_BYTES,
 } from "@/lib/limits";
+import { useLocalizedTool } from '@/i18n/react';
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -104,6 +105,7 @@ function outputName(item: Item) {
 }
 
 export function CompressTool() {
+  const localizedTool = useLocalizedTool(tool);
   const [items, setItems] = useState<Item[]>([]);
   const [level, setLevel] = useState<Level>("mid");
   const [format, setFormat] = useState<OutputFormat>("original");
@@ -360,8 +362,8 @@ export function CompressTool() {
           accept={acceptFor(mode)}
           multiple
           onFiles={add}
-          title={tool.emptyTitle}
-          description={tool.emptyDescription}
+          title={localizedTool.emptyTitle}
+          description={localizedTool.emptyDescription}
           buttonLabel="Choose images"
           hint={`Up to ${MAX_IMAGE_BATCH} images · ${mode === "server" ? LARGE_IMAGE_HINT : hintFor(mode)} each`}
           icon={ImageUp}

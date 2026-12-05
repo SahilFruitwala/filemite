@@ -4,6 +4,7 @@ import { AddFilesButton, DropTarget, FileDrop } from '@/components/tool/file-dro
 import { Message } from '@/components/tool/tool-ui';
 import { Button } from '@/components/ui/button';
 import { formatBytes } from '@/lib/format';
+import { useLocalizedTool } from '@/i18n/react';
 import type { Tool } from '@/lib/tools';
 
 /**
@@ -33,6 +34,7 @@ export function SingleImageWorkspace({
   onClear: () => void;
   children?: React.ReactNode;
 }) {
+  const localizedTool = useLocalizedTool(tool);
   if (!file) {
     return (
       <div className="space-y-3">
@@ -40,8 +42,8 @@ export function SingleImageWorkspace({
           accept={accept}
           multiple={false}
           onFiles={onFiles}
-          title={tool.emptyTitle}
-          description={tool.emptyDescription}
+          title={localizedTool.emptyTitle}
+          description={localizedTool.emptyDescription}
           buttonLabel="Choose image"
           hint={hint}
           icon={ImageUp}

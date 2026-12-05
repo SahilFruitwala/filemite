@@ -8,7 +8,7 @@ import { getTool } from '@/lib/tools';
 const tool = getTool('pdf-sign');
 
 export const Route = createFileRoute('/pdf/sign')({
-  head: () => toolHead(tool),
+  head: ({ match }) => toolHead(tool, match.context.locale),
   component: () => (
     <PdfToolPage tool={tool}>
       <SignTool />

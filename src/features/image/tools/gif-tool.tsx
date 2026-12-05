@@ -23,6 +23,7 @@ import { coverSource } from '@/features/image/lib/collage';
 import { useJob } from '@/hooks/use-job';
 import { downloadBlob } from '@/lib/download';
 import { formatBytes, plural } from '@/lib/format';
+import { useLocalizedTool } from '@/i18n/react';
 import { getTool } from '@/lib/tools';
 
 const tool = getTool('image-gif');
@@ -39,6 +40,7 @@ type Fit = 'fill' | 'fit';
 type Result = { blob: Blob; url: string; width: number; height: number; frames: number };
 
 export function GifTool() {
+  const localizedTool = useLocalizedTool(tool);
   const [frames, setFrames] = useState<SortableImage[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [maxSide, setMaxSide] = useState('480');
@@ -125,8 +127,8 @@ export function GifTool() {
           accept={BROWSER_IMAGE_TYPES}
           multiple
           onFiles={add}
-          title={tool.emptyTitle}
-          description={tool.emptyDescription}
+          title={localizedTool.emptyTitle}
+          description={localizedTool.emptyDescription}
           buttonLabel="Choose images"
           hint={`${BROWSER_IMAGE_HINT} · ${MIN_FRAMES}–${MAX_GIF_FRAMES} frames`}
           icon={ImageUp}

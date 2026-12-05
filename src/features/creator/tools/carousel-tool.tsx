@@ -36,6 +36,7 @@ import { useDecodedImages } from '@/features/image/lib/use-decoded-images';
 import { useJob } from '@/hooks/use-job';
 import { downloadBlobsAsZip } from '@/lib/download';
 import { plural } from '@/lib/format';
+import { useLocalizedTool } from '@/i18n/react';
 import { getTool } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -63,6 +64,7 @@ type Drag = {
 type Slides = { files: File[]; shared: boolean };
 
 export function CarouselTool() {
+  const localizedTool = useLocalizedTool(tool);
   const [photos, setPhotos] = useState<SortableImage[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('row');
@@ -451,8 +453,8 @@ export function CarouselTool() {
           accept={BROWSER_IMAGE_TYPES}
           multiple
           onFiles={add}
-          title={tool.emptyTitle}
-          description={tool.emptyDescription}
+          title={localizedTool.emptyTitle}
+          description={localizedTool.emptyDescription}
           buttonLabel="Choose photos"
           hint={`${BROWSER_IMAGE_HINT} · up to ${MAX_PHOTOS} photos`}
           icon={ImageUp}

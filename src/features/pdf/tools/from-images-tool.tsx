@@ -30,6 +30,7 @@ import { useJob } from "@/hooks/use-job";
 import { downloadFile, type OutputFile } from "@/lib/download";
 import { plural } from "@/lib/format";
 import { MAX_BROWSER_IMAGE_BYTES } from "@/lib/limits";
+import { useLocalizedTool } from '@/i18n/react';
 import { getTool } from "@/lib/tools";
 
 const tool = getTool("pdf-from-images");
@@ -37,6 +38,7 @@ const tool = getTool("pdf-from-images");
 const MAX_IMAGES = 50;
 
 export function FromImagesTool() {
+  const localizedTool = useLocalizedTool(tool);
   const [images, setImages] = useState<SortableImage[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [options, setOptions] = useState<ImagePageOptions>(DEFAULT_IMAGE_PAGE_OPTIONS);
@@ -94,8 +96,8 @@ export function FromImagesTool() {
           accept={BROWSER_IMAGE_TYPES}
           multiple
           onFiles={add}
-          title={tool.emptyTitle}
-          description={tool.emptyDescription}
+          title={localizedTool.emptyTitle}
+          description={localizedTool.emptyDescription}
           buttonLabel="Choose images"
           hint={`${BROWSER_IMAGE_HINT} · up to ${MAX_IMAGES}`}
           icon={ImageUp}

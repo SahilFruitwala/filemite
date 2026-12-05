@@ -11,6 +11,7 @@ import {
   type usePdfDocuments,
 } from "@/features/pdf/hooks/use-pdf-documents";
 import { formatBytes, plural } from "@/lib/format";
+import { useLocalizedTool } from '@/i18n/react';
 import type { Tool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,7 @@ export function SingleDocumentWorkspace({
   tool: Tool;
   children: (doc: PdfDocument & { pageCount: number }) => React.ReactNode;
 }) {
+  const localizedTool = useLocalizedTool(tool);
   const doc = documents.documents[0];
 
   if (!doc) {
@@ -40,8 +42,8 @@ export function SingleDocumentWorkspace({
           icon={FileUp}
           multiple={false}
           onFiles={documents.add}
-          title={tool.emptyTitle}
-          description={tool.emptyDescription}
+          title={localizedTool.emptyTitle}
+          description={localizedTool.emptyDescription}
           buttonLabel="Choose PDF"
         />
         {documents.notice && <Message tone="error">{documents.notice}</Message>}

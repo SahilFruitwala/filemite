@@ -45,7 +45,8 @@ describe('tool metadata', () => {
 
   it('sets an absolute self-referencing canonical', () => {
     for (const tool of tools) {
-      expect(toolHead(tool).links).toEqual([{ rel: 'canonical', href: `${SITE_URL}${tool.href}` }]);
+      expect(toolHead(tool).links[0]).toEqual({ rel: 'canonical', href: `${SITE_URL}${tool.href}` });
+      expect(toolHead(tool, 'es').links[0]).toEqual({ rel: 'canonical', href: `${SITE_URL}/es${tool.href}` });
     }
   });
 
