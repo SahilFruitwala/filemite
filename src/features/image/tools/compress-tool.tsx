@@ -47,7 +47,7 @@ import {
   type ProcessingMode,
 } from "@/features/image/lib/processing-mode";
 import { downloadBlob, downloadBlobsAsZip } from "@/lib/download";
-import { formatBytes, plural } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 import {
   IMAGE_UPLOAD_CONCURRENCY,
   IMAGES_PER_HOUR,
@@ -55,7 +55,7 @@ import {
   MAX_IMAGE_BATCH,
   MAX_IMAGE_BYTES,
 } from "@/lib/limits";
-import { useLocalizedTool } from '@/i18n/react';
+import { useLocalizedTool, useUi } from '@/i18n/react';
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -63,32 +63,6 @@ const tool = getTool("image-compress");
 
 type Level = "best" | "mid" | "low";
 type OutputFormat = "original" | "webp" | "jpeg" | "png";
-
-const LEVELS: { value: Level; label: string }[] = [
-  { value: "best", label: "Best" },
-  { value: "mid", label: "Balanced" },
-  { value: "low", label: "Smallest" },
-];
-
-const LEVEL_HINT: Record<Level, string> = {
-  best: "Visually identical. Good for photography and print.",
-  mid: "The sweet spot for websites and sharing.",
-  low: "Maximum savings. Fine detail may soften.",
-};
-
-const FORMATS: { value: OutputFormat; label: string }[] = [
-  { value: "original", label: "Keep" },
-  { value: "webp", label: "WebP" },
-  { value: "jpeg", label: "JPEG" },
-  { value: "png", label: "PNG" },
-];
-
-const FORMAT_HINT: Record<OutputFormat, string> = {
-  original: "Same type as the original (HEIC becomes JPEG).",
-  webp: "Smallest files, keeps transparency. Supported everywhere modern.",
-  jpeg: "Best for photos. No transparency.",
-  png: "Lossless edges for graphics and screenshots.",
-};
 
 type Item = {
   id: string;
@@ -106,6 +80,18 @@ function outputName(item: Item) {
 
 export function CompressTool() {
   const localizedTool = useLocalizedTool(tool);
+  const { compress: t, common } = useUi();
+  const levels: { value: Level; label: string }[] = [
+    { value: "best", label: t.levels.best },
+    { value: "mid", label: t.levels.mid },
+    { value: "low", label: t.levels.low },
+  ];
+  const formats: { value: OutputFormat; label: string }[] = [
+    { value: "original", label: t.keep },
+    { value: "webp", label: "WebP" },
+    { value: "jpeg", label: "JPEG" },
+    { value: "png", label: "PNG" },
+  ];
   const [items, setItems] = useState<Item[]>([]);
   const [level, setLevel] = useState<Level>("mid");
   const [format, setFormat] = useState<OutputFormat>("original");
@@ -243,7 +229,7 @@ export function CompressTool() {
       [
         problems,
         overflow > 0
-          ? `Up to ${MAX_IMAGE_BATCH} images per batch — ${plural(overflow, "file")} skipped.`
+          ? t.overflow(MAX_IMAGE_BATCH, overflow)
           : null,
       ]
         .filter(Boolean)
@@ -364,8 +350,8 @@ export function CompressTool() {
           onFiles={add}
           title={localizedTool.emptyTitle}
           description={localizedTool.emptyDescription}
-          buttonLabel="Choose images"
-          hint={`Up to ${MAX_IMAGE_BATCH} images · ${mode === "server" ? LARGE_IMAGE_HINT : hintFor(mode)} each`}
+          buttonLabel={t.chooseImages}
+          hint={t.dropHint(MAX_IMAGE_BATCH, mode === "server" ? LARGE_IMAGE_HINT : hintFor(mode))}
           icon={ImageUp}
         />
         {notice && <Message tone="error">{notice}</Message>}
@@ -374,21 +360,21 @@ export function CompressTool() {
       <DropTarget onFiles={add} className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-auto text-sm font-medium">
-            {plural(items.length, "image")}
+            {t.imageCount(items.length)}
             <span className="ml-2 font-mono text-xs text-muted-foreground">
               {items.length}/{MAX_IMAGE_BATCH}
             </span>
           </p>
           <Button variant="ghost" onClick={clear}>
             <Trash2 />
-            Clear
+            {t.clear}
           </Button>
           {items.length < MAX_IMAGE_BATCH && (
             <AddFilesButton
               accept={acceptFor(mode)}
               multiple
               onFiles={add}
-              label="Add images"
+              label={t.addImages}
             />
           )}
         </div>
@@ -412,36 +398,36 @@ export function CompressTool() {
 
   const sidebar = (
     <>
-      <Panel title="Settings">
+      <Panel title={t.settings}>
         <div className="space-y-5">
-          <Field label="Quality" hint={LEVEL_HINT[level]}>
+          <Field label={t.quality} hint={t.levelHint[level]}>
             <Segmented
-              label="Quality"
+              label={t.quality}
               value={level}
               onChange={setLevel}
-              options={LEVELS}
+              options={levels}
             />
           </Field>
-          <Field label="Output format" hint={FORMAT_HINT[format]}>
+          <Field label={t.outputFormat} hint={t.formatHint[format]}>
             <Segmented
-              label="Output format"
+              label={t.outputFormat}
               value={format}
               onChange={setFormat}
-              options={FORMATS}
+              options={formats}
             />
           </Field>
           <ProcessingModeField mode={mode} onChange={setMode} disabled={busy} />
           {settingsChanged && (
             <Button variant="soft" block disabled={busy} onClick={rerunAll}>
               <RotateCcw />
-              Apply to all {items.length} images
+              {t.applyAll(items.length)}
             </Button>
           )}
         </div>
       </Panel>
 
       {items.length > 0 && (
-        <Panel title="Summary">
+        <Panel title={t.summary}>
           {done.length > 0 ? (
             <div className="space-y-4">
               <div className="flex items-end justify-between gap-3">
@@ -453,7 +439,7 @@ export function CompressTool() {
                     %
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    smaller overall
+                    {t.smallerOverall}
                   </p>
                 </div>
                 <p className="text-right font-mono text-xs text-muted-foreground tabular">
@@ -474,7 +460,7 @@ export function CompressTool() {
                   ) : (
                     <Download />
                   )}
-                  Download all ({done.length}) as ZIP
+                  {t.downloadAll(done.length)}
                 </Button>
               ) : (
                 <Button
@@ -485,7 +471,7 @@ export function CompressTool() {
                   }
                 >
                   <Download />
-                  Download
+                  {common.download}
                 </Button>
               )}
               {suggestion && (
@@ -493,14 +479,14 @@ export function CompressTool() {
                   <p>
                     {suggestion.ids.length === done.length
                       ? done.length === 1
-                        ? "This image didn’t get much smaller"
-                        : "These images didn’t get much smaller"
-                      : `${plural(suggestion.ids.length, "image")} didn’t get much smaller`}
+                        ? t.notMuchOne
+                        : t.notMuchAll
+                      : t.notMuchSome(suggestion.ids.length)}
                     {suggestion.kind === "level"
-                      ? ". Smallest quality can squeeze out more, though fine detail may soften."
+                      ? t.tipLevel
                       : suggestion.formats.includes("jpeg")
-                        ? " in this format. WebP is usually much smaller and keeps transparency; JPEG suits photos but fills transparent areas with white."
-                        : " as JPEG. WebP is usually much smaller at the same quality."}
+                        ? t.tipJpeg
+                        : t.tipOther}
                   </p>
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     {suggestion.kind === "format" ? (
@@ -517,7 +503,7 @@ export function CompressTool() {
                           }
                         >
                           <RotateCcw />
-                          Try {target === "webp" ? "WebP" : "JPEG"}
+                          {t.tryFormat(target === "webp" ? "WebP" : "JPEG")}
                         </Button>
                       ))
                     ) : (
@@ -532,7 +518,7 @@ export function CompressTool() {
                         }
                       >
                         <RotateCcw />
-                        Try Smallest
+                        {t.trySmallest}
                       </Button>
                     )}
                   </div>
@@ -542,12 +528,12 @@ export function CompressTool() {
           ) : (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               {busy && <Loader2 className="size-4 animate-spin" />}
-              {busy ? "Compressing…" : "Nothing finished yet."}
+              {busy ? t.compressing : t.nothingYet}
             </div>
           )}
           {failed.length > 0 && (
             <p className="mt-3 text-xs text-danger">
-              {plural(failed.length, "image")} failed — see the list.
+              {t.failed(failed.length)}
             </p>
           )}
         </Panel>
@@ -555,15 +541,11 @@ export function CompressTool() {
 
       {mode === "browser" ? (
         <p className="px-1 text-xs leading-5 text-muted-foreground">
-          {`Images are compressed on your device and never uploaded. Up to ${MAX_IMAGE_BATCH} images per batch, ${formatBytes(MAX_BROWSER_IMAGE_BYTES)} each.`}
+          {t.browserNote(MAX_IMAGE_BATCH, formatBytes(MAX_BROWSER_IMAGE_BYTES))}
         </p>
       ) : (
         <p className="px-1 text-xs leading-5 text-muted-foreground">
-          {`Fair use: up to ${MAX_IMAGE_BATCH} images per batch, `}
-          {`${IMAGE_UPLOAD_CONCURRENCY} processed at a time, ${IMAGES_PER_HOUR} per hour. `}
-          {`Images over ${formatBytes(MAX_IMAGE_BYTES)} are compressed in your browser and never uploaded; results can be a bit larger. `}
-          Smaller images are processed in memory on the server and discarded as
-          soon as the result is sent back.
+          {t.serverNote(MAX_IMAGE_BATCH, IMAGE_UPLOAD_CONCURRENCY, IMAGES_PER_HOUR, formatBytes(MAX_IMAGE_BYTES))}
         </p>
       )}
     </>
@@ -581,6 +563,7 @@ function ResultRow({
   onRemove: () => void;
   onRetry: () => void;
 }) {
+  const { compress: t, common } = useUi();
   const [open, setOpen] = useState(false);
   const result = item.result;
   const savings = result ? 1 - result.blob.size / item.file.size : 0;
@@ -616,8 +599,8 @@ function ResultRow({
                 </span>
               </>
             )}
-            {item.status === "queued" && <span>Waiting…</span>}
-            {item.status === "working" && <span>Compressing…</span>}
+            {item.status === "queued" && <span>{t.waiting}</span>}
+            {item.status === "working" && <span>{t.compressing}</span>}
             {item.status === "error" && (
               <span className="text-danger">{item.error}</span>
             )}
@@ -633,7 +616,7 @@ function ResultRow({
                 : "bg-primary-soft text-primary",
             )}
           >
-            {grew ? "already optimal" : `−${Math.round(savings * 100)}%`}
+            {grew ? t.alreadyOptimal : `−${Math.round(savings * 100)}%`}
           </span>
         )}
 
@@ -641,14 +624,14 @@ function ResultRow({
           {(item.status === "queued" || item.status === "working") && (
             <Loader2
               className="mx-2 size-4 animate-spin text-primary"
-              aria-label="Working"
+              aria-label={common.working}
             />
           )}
           {item.status === "error" && (
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Retry"
+              aria-label={t.retry}
               onClick={onRetry}
             >
               <RotateCcw />
@@ -661,7 +644,7 @@ function ResultRow({
                   variant="ghost"
                   size="icon-sm"
                   aria-label={
-                    open ? "Hide comparison" : "Compare with original"
+                    open ? t.hideComparison : t.compareWithOriginal
                   }
                   aria-expanded={open}
                   onClick={() => setOpen((value) => !value)}
@@ -674,7 +657,7 @@ function ResultRow({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Download ${item.file.name}`}
+                aria-label={common.downloadFile(item.file.name)}
                 onClick={() => downloadBlob(result.blob, outputName(item))}
               >
                 <Download />
@@ -684,7 +667,7 @@ function ResultRow({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Remove ${item.file.name}`}
+            aria-label={`${common.removeFile}: ${item.file.name}`}
             onClick={onRemove}
           >
             <X />
@@ -701,10 +684,10 @@ function ResultRow({
           <ImageCompare
             original={item.originalUrl}
             compressed={result.url}
-            rightLabel={`Optimized · ${formatBytes(result.blob.size)}`}
+            rightLabel={t.optimized(formatBytes(result.blob.size))}
           />
           <p className="mt-2 text-center font-mono text-[11px] text-muted-foreground">
-            Drag to compare · processed in {Math.round(result.ms)} ms
+            {t.dragToCompare(Math.round(result.ms))}
           </p>
         </div>
       )}

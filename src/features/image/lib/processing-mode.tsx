@@ -6,6 +6,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { Field, Segmented } from '@/components/tool/tool-ui';
+import { useUi } from '@/i18n/react';
 import { formatBytes } from '@/lib/format';
 import { ACCEPTED_IMAGE_TYPES, MAX_BROWSER_IMAGE_BYTES } from '@/lib/limits';
 import {
@@ -86,11 +87,6 @@ export const hintFor = (mode: ProcessingMode) =>
     ? SERVER_IMAGE_HINT
     : `${BROWSER_IMAGE_HINT} · up to ${formatBytes(MAX_BROWSER_IMAGE_BYTES)}`;
 
-const MODE_HINT: Record<ProcessingMode, string> = {
-  server: 'Processed in memory on our server and discarded. Handles HEIC.',
-  browser: 'Never uploaded — runs on your device. No HEIC, and PNGs can come out larger.',
-};
-
 export function ProcessingModeField({
   mode,
   onChange,
@@ -100,16 +96,17 @@ export function ProcessingModeField({
   onChange: (mode: ProcessingMode) => void;
   disabled?: boolean;
 }) {
+  const { processing } = useUi();
   return (
-    <Field label="Processing" hint={MODE_HINT[mode]}>
+    <Field label={processing.label} hint={mode === 'server' ? processing.serverHint : processing.deviceHint}>
       <Segmented
-        label="Processing"
+        label={processing.label}
         value={mode}
         onChange={onChange}
         disabled={disabled}
         options={[
-          { value: 'server', label: 'Server' },
-          { value: 'browser', label: 'This device' },
+          { value: 'server', label: processing.server },
+          { value: 'browser', label: processing.device },
         ]}
       />
     </Field>
