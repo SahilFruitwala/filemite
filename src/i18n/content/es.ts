@@ -43,13 +43,13 @@ export const esTools: Record<string, ToolText> = {
     emptyDescription: 'Gírala, voltéala y guárdala a tamaño completo.',
   },
   'image-redact': {
-    title: 'Difuminar y tachar imagen',
-    shortTitle: 'Tachar',
+    title: 'Difuminar y censurar imagen',
+    shortTitle: 'Censurar',
     description: 'Oculta caras, nombres y números con un recuadro negro, pixelado o desenfoque.',
-    seoTitle: 'Difuminar y tachar partes de una imagen: privado, en tu navegador',
+    seoTitle: 'Difuminar y censurar partes de una imagen: privado, en tu navegador',
     seoDescription:
       'Dibuja recuadros sobre caras, matrículas, nombres o números y ocúltalos con un bloque sólido, pixelado o desenfoque. La imagen nunca sale de tu dispositivo.',
-    emptyTitle: 'Elige una imagen para tachar',
+    emptyTitle: 'Elige una imagen para censurar',
     emptyDescription: 'Después dibuja recuadros sobre lo que quieras ocultar.',
   },
   'image-watermark': {
@@ -243,13 +243,13 @@ export const esTools: Record<string, ToolText> = {
     emptyDescription: 'Haz clic para añadir texto y marcas; arrastra para resaltar o dibujar.',
   },
   'pdf-redact': {
-    title: 'Tachar PDF',
-    shortTitle: 'Tachar',
+    title: 'Censurar PDF',
+    shortTitle: 'Censurar',
     description: 'Elimina de forma permanente el texto y las imágenes bajo recuadros negros, no solo los cubre.',
-    seoTitle: 'Tachar PDF: elimina de forma permanente el texto sensible',
+    seoTitle: 'Censurar PDF: elimina de forma permanente el texto sensible',
     seoDescription:
       'Dibuja recuadros sobre nombres, números e imágenes de un PDF y elimina para siempre lo que hay debajo. El texto se borra del archivo, no solo se oculta. En tu navegador.',
-    emptyTitle: 'Elige un PDF para tachar',
+    emptyTitle: 'Elige un PDF para censurar',
     emptyDescription: 'Dibuja recuadros sobre lo que quieras ocultar. Se elimina del archivo para siempre.',
   },
   'creator-carousel': {

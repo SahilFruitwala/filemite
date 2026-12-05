@@ -22,7 +22,7 @@ export const fr: Messages = {
       label: 'PDF',
       title: 'Outils PDF',
       description:
-        'Fusionnez, divisez, signez, annotez, caviardez et compressez des PDF, entièrement dans votre navigateur.',
+        'Fusionnez, divisez, signez, annotez, censurez et compressez des PDF, entièrement dans votre navigateur.',
     },
     creator: {
       label: 'Créateur',
@@ -54,7 +54,7 @@ export const fr: Messages = {
     },
     headlineTop: 'Outils PDF',
     headlineAccent: '& outils d’image.',
-    lead: "Compressez, convertissez et annotez vos images. Fusionnez, signez, caviardez et réduisez vos PDF. De petits outils ciblés qui font une seule chose, et la font très bien. Gratuits, privés et si rapides que vous n'aurez pas le temps de préparer un thé.",
+    lead: "Compressez, convertissez et annotez vos images. Fusionnez, signez, censurez et réduisez vos PDF. De petits outils ciblés qui font une seule chose, et la font très bien. Gratuits, privés et si rapides que vous n'aurez pas le temps de préparer un thé.",
     ctaImages: 'Compresser des images',
     ctaPdf: 'Fusionner des PDF',
     toolsCount: (count) => `${String(count).padStart(2, '0')} outils`,
@@ -86,7 +86,7 @@ export const fr: Messages = {
   site: {
     tagline: "Outils PDF et outils d'image Filemite : privés et gratuits.",
     description:
-      "Outils PDF et outils d'image Filemite : compressez, convertissez, redimensionnez, recadrez et annotez des images ; fusionnez, divisez, signez, caviardez et compressez des PDF. Gratuit, sans inscription, rien n'est stocké.",
+      "Outils PDF et outils d'image Filemite : compressez, convertissez, redimensionnez, recadrez et annotez des images ; fusionnez, divisez, signez, censurez et compressez des PDF. Gratuit, sans inscription, rien n'est stocké.",
     homeTitle: "Outils PDF et outils d'image Filemite : gratuits, privés, sans inscription",
   },
 };

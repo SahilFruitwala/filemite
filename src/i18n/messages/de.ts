@@ -16,13 +16,13 @@ export const de: Messages = {
       label: 'Bild',
       title: 'Bild-Tools',
       description:
-        'Komprimiere, konvertiere, skaliere, beschneide, kommentiere und bereinige PNG, JPEG, WebP und HEIC.',
+        'Komprimiere, konvertiere, skaliere, beschneide, beschrifte und bereinige PNG, JPEG, WebP und HEIC.',
     },
     pdf: {
       label: 'PDF',
       title: 'PDF-Tools',
       description:
-        'PDFs zusammenfügen, teilen, signieren, kommentieren, schwärzen und komprimieren, komplett in deinem Browser.',
+        'PDFs zusammenfügen, teilen, unterschreiben, kommentieren, schwärzen und komprimieren, komplett in deinem Browser.',
     },
     creator: {
       label: 'Creator',
@@ -54,7 +54,7 @@ export const de: Messages = {
     },
     headlineTop: 'PDF-Tools',
     headlineAccent: '& Bild-Tools.',
-    lead: 'Bilder komprimieren, konvertieren und beschriften. PDFs zusammenfügen, signieren, schwärzen und verkleinern. Kleine, fokussierte Tools, die jeweils eine Aufgabe richtig gut erledigen. Kostenlos, privat und so schnell, dass der Tee gar nicht erst fertig wird.',
+    lead: 'Bilder komprimieren, konvertieren und beschriften. PDFs zusammenfügen, unterschreiben, schwärzen und verkleinern. Kleine, fokussierte Tools, die jeweils eine Aufgabe richtig gut erledigen. Kostenlos, privat und so schnell, dass der Tee gar nicht erst fertig wird.',
     ctaImages: 'Bilder komprimieren',
     ctaPdf: 'PDFs zusammenfügen',
     toolsCount: (count) => `${String(count).padStart(2, '0')} Tools`,
@@ -86,7 +86,7 @@ export const de: Messages = {
   site: {
     tagline: 'Filemite PDF-Tools und Bild-Tools: privat und kostenlos.',
     description:
-      'Filemite PDF-Tools und Bild-Tools: Bilder komprimieren, konvertieren, skalieren, beschneiden und kommentieren; PDFs zusammenfügen, teilen, signieren, schwärzen und komprimieren. Kostenlos, ohne Anmeldung, nichts wird gespeichert.',
+      'Filemite PDF-Tools und Bild-Tools: Bilder komprimieren, konvertieren, skalieren, beschneiden und beschriften; PDFs zusammenfügen, teilen, unterschreiben, schwärzen und komprimieren. Kostenlos, ohne Anmeldung, nichts wird gespeichert.',
     homeTitle: 'Filemite PDF-Tools & Bild-Tools: kostenlos, privat, ohne Anmeldung',
   },
 };

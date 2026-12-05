@@ -22,7 +22,7 @@ export const es: Messages = {
       label: 'PDF',
       title: 'Herramientas de PDF',
       description:
-        'Une, divide, firma, anota, tacha y comprime PDF, todo dentro de tu navegador.',
+        'Une, divide, firma, anota, censura y comprime PDF, todo dentro de tu navegador.',
     },
     creator: {
       label: 'Creador',
@@ -50,7 +50,7 @@ export const es: Messages = {
     stickers: { tools: (count) => `${count} herramientas`, free: '100 % gratis', noSignup: 'sin registro', nothingStored: 'nada se guarda' },
     headlineTop: 'Herramientas de PDF',
     headlineAccent: 'e imagen.',
-    lead: 'Comprime, convierte y anota imágenes. Une, firma, tacha y reduce PDF. Herramientas pequeñas y enfocadas que hacen un trabajo y lo hacen muy bien. Gratis, privadas y tan rápidas que no te dará tiempo a preparar un té.',
+    lead: 'Comprime, convierte y anota imágenes. Une, firma, censura y reduce PDF. Herramientas pequeñas y enfocadas que hacen un trabajo y lo hacen muy bien. Gratis, privadas y tan rápidas que no te dará tiempo a preparar un té.',
     ctaImages: 'Comprimir imágenes',
     ctaPdf: 'Unir PDF',
     toolsCount: (count) => `${String(count).padStart(2, '0')} herramientas`,
@@ -72,7 +72,7 @@ export const es: Messages = {
   site: {
     tagline: 'Herramientas de PDF e imagen de Filemite: privadas y gratuitas.',
     description:
-      'Herramientas de PDF e imagen de Filemite: comprime, convierte, redimensiona, recorta y anota imágenes; une, divide, firma, tacha y comprime PDF. Gratis, sin registro y sin guardar nada.',
+      'Herramientas de PDF e imagen de Filemite: comprime, convierte, redimensiona, recorta y anota imágenes; une, divide, firma, censura y comprime PDF. Gratis, sin registro y sin guardar nada.',
     homeTitle: 'Herramientas de PDF e imagen de Filemite: gratis, privadas y sin registro',
   },
 };

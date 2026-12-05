@@ -204,12 +204,12 @@ export const zhTools: Record<string, ToolText> = {
     emptyDescription: '每一页都会变成可下载的图片。',
   },
   'pdf-sign': {
-    title: '签署 PDF',
+    title: 'PDF 签名',
     shortTitle: '签名',
     description: '手写、输入或上传你的签名，并放到页面上的任意位置。',
-    seoTitle: '在线签署 PDF：手写、输入或上传签名',
-    seoDescription: '通过手写、输入或上传签名来签署 PDF，然后拖到合适位置并调整大小。你的文档不会离开你的设备。',
-    emptyTitle: '选择要签署的 PDF',
+    seoTitle: '在线 PDF 签名：手写、输入或上传签名',
+    seoDescription: '通过手写、输入或上传签名来给 PDF 签名，然后拖到合适位置并调整大小。你的文档不会离开你的设备。',
+    emptyTitle: '选择要签名的 PDF',
     emptyDescription: '创建你的签名，然后放到页面上。',
   },
   'pdf-annotate': {
@@ -222,12 +222,12 @@ export const zhTools: Record<string, ToolText> = {
     emptyDescription: '点击添加文字和对勾，拖动进行高亮或绘制。',
   },
   'pdf-redact': {
-    title: '涂黑 PDF',
-    shortTitle: '涂黑',
+    title: 'PDF 标记密文',
+    shortTitle: '密文',
     description: '永久删除黑框下的文字和图片，而不仅仅是盖住。',
-    seoTitle: '涂黑 PDF：永久删除敏感文字',
+    seoTitle: 'PDF 标记密文：永久删除敏感文字',
     seoDescription: '在 PDF 中的姓名、号码和图片上画框，永久删除其下的内容。文字会从文件中删除，而不只是被隐藏。在浏览器中运行。',
-    emptyTitle: '选择要涂黑的 PDF',
+    emptyTitle: '选择要标记密文的 PDF',
     emptyDescription: '在要隐藏的内容上画框，它会被从文件中永久移除。',
   },
   'creator-carousel': {

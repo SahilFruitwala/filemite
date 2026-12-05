@@ -20,7 +20,7 @@ export const zh: Messages = {
     pdf: {
       label: 'PDF',
       title: 'PDF 工具',
-      description: '合并、拆分、签名、批注、涂黑和压缩 PDF，全程在浏览器中完成。',
+      description: '合并、拆分、签名、批注、标记密文和压缩 PDF，全程在浏览器中完成。',
     },
     creator: {
       label: '创作者',
@@ -51,7 +51,7 @@ export const zh: Messages = {
     },
     headlineTop: 'PDF 工具',
     headlineAccent: '与图片工具。',
-    lead: '压缩、转换和标注图片。合并、签名、涂黑和瘦身 PDF。小巧专注的工具，每一个都把一件事做到极致。免费、私密，快到你来不及泡茶。',
+    lead: '压缩、转换和标注图片。合并、签名、标记密文和瘦身 PDF。小巧专注的工具，每一个都把一件事做到极致。免费、私密，快到你来不及泡茶。',
     ctaImages: '压缩图片',
     ctaPdf: '合并 PDF',
     toolsCount: (count) => `${String(count).padStart(2, '0')} 个工具`,
@@ -83,7 +83,7 @@ export const zh: Messages = {
   site: {
     tagline: 'Filemite PDF 工具和图片工具：私密且免费。',
     description:
-      'Filemite PDF 工具和图片工具：压缩、转换、调整大小、裁剪和标注图片；合并、拆分、签名、涂黑和压缩 PDF。免费，无需注册，不存储任何内容。',
+      'Filemite PDF 工具和图片工具：压缩、转换、调整大小、裁剪和标注图片；合并、拆分、签名、标记密文和压缩 PDF。免费，无需注册，不存储任何内容。',
     homeTitle: 'Filemite PDF 工具和图片工具：免费、私密、无需注册',
   },
 };
