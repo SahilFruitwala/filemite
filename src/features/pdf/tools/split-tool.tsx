@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { useJob } from "@/hooks/use-job";
 import { usePdfDocuments } from "@/features/pdf/hooks/use-pdf-documents";
 import { downloadFile, downloadZip, type OutputFile } from "@/lib/download";
-import { baseName, plural } from "@/lib/format";
+import { baseName } from "@/lib/format";
 import { splitFile } from "@/features/pdf/lib/engine";
 import {
   chunkPages,
@@ -27,6 +27,7 @@ import {
   parseRanges,
   type RangeParseResult,
 } from "@/features/pdf/lib/page-ranges";
+import { useUi } from "@/i18n/react";
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,7 @@ function outputName(base: string, group: number[]) {
 }
 
 export function SplitTool() {
+  const { split: t, common } = useUi();
   const documents = usePdfDocuments({ multiple: false });
   const job = useJob<{ files: (OutputFile & { pageCount: number })[]; zipName: string }>('pdf_split');
   const [mode, setMode] = useState<Mode>("every");
@@ -130,11 +132,11 @@ export function SplitTool() {
   };
 
   const disabledReason = !pageCount
-    ? "Add a PDF to split."
+    ? t.addPdf
     : !parsed.ok
-      ? "Fix the page ranges first."
+      ? t.fixRanges
       : groups.length === 1 && groups[0].length === pageCount
-        ? "Add a cut or choose a smaller chunk size."
+        ? t.addCut
         : null;
 
   const main = (
@@ -142,8 +144,7 @@ export function SplitTool() {
       {(ready) => (
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">
-            Click <Scissors className="inline size-3.5" /> between pages to add or remove a cut.
-            Colors show which file each page goes into.
+            {t.clickBefore} <Scissors className="inline size-3.5" /> {t.clickAfter}
           </p>
           <PageGrid className="pr-5">
             {Array.from({ length: ready.pageCount }, (_, index) => {
@@ -166,7 +167,7 @@ export function SplitTool() {
                         group !== undefined && "text-neutral-900"
                       )}
                     >
-                      <span>{startsGroup ? `File ${group + 1}` : ""}</span>
+                      <span>{startsGroup ? t.fileN(group + 1) : ""}</span>
                       <span>{page}</span>
                     </div>
                     <PageThumbnail docId={ready.id} pageIndex={index} />
@@ -175,8 +176,8 @@ export function SplitTool() {
                     <button
                       type="button"
                       aria-pressed={isCut}
-                      aria-label={isCut ? `Remove cut after page ${page}` : `Cut after page ${page}`}
-                      title={isCut ? "Remove cut" : "Cut here"}
+                      aria-label={isCut ? t.removeCut(page) : t.cutAfter(page)}
+                      title={isCut ? t.removeCutTitle : t.cutHere}
                       onClick={() => toggleCut(page)}
                       className={cn(
                         "absolute top-1/2 -right-5 z-10 flex h-16 w-5 -translate-y-1/2 items-center justify-center transition-all",
@@ -211,8 +212,8 @@ export function SplitTool() {
 
   const sidebar = result ? (
     <ResultPanel
-      title={`${plural(result.files.length, "file")} ready`}
-      downloadLabel={result.files.length > 1 ? "Download all (.zip)" : "Download"}
+      title={t.filesReady(result.files.length)}
+      downloadLabel={result.files.length > 1 ? t.downloadZip : common.download}
       onDownload={() =>
         result.files.length > 1
           ? void downloadZip(result.files, result.zipName)
@@ -233,20 +234,20 @@ export function SplitTool() {
     </ResultPanel>
   ) : (
     <>
-      <Panel title="Split by">
+      <Panel title={t.splitBy}>
         <div className="space-y-4">
           <Segmented
-            label="Split mode"
+            label={t.modeLabel}
             value={mode}
             onChange={switchMode}
             options={[
-              { value: "every", label: "Every N pages" },
-              { value: "custom", label: "Custom ranges" },
+              { value: "every", label: t.everyN },
+              { value: "custom", label: t.custom },
             ]}
           />
           {mode === "every" ? (
             <label className="block space-y-1.5">
-              <span className="text-[13px] font-medium">Pages per file</span>
+              <span className="text-[13px] font-medium">{t.perFile}</span>
               <Input
                 type="number"
                 min={1}
@@ -259,14 +260,14 @@ export function SplitTool() {
                 }}
               />
               <span className="block text-xs text-muted-foreground">
-                1 = every page becomes its own PDF.
+                {t.perFileHint}
               </span>
             </label>
           ) : (
             <label className="block space-y-1.5">
-              <span className="text-[13px] font-medium">Ranges — one file each</span>
+              <span className="text-[13px] font-medium">{t.rangesLabel}</span>
               <Input
-                placeholder="e.g. 1-3, 4-8, 9-z"
+                placeholder={t.rangesPlaceholder}
                 value={rangeText}
                 aria-invalid={!!pageCount && !parsed.ok}
                 onChange={(event) => {
@@ -282,20 +283,23 @@ export function SplitTool() {
               >
                 {pageCount && !parsed.ok && rangeText
                   ? parsed.error
-                  : "Comma-separated. “z” means the last page."}
+                  : t.rangesHint}
               </span>
             </label>
           )}
           {pageCount > 0 && parsed.ok && (
             <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-              Creates <strong className="text-foreground">{plural(groups.length, "PDF")}</strong>
-              {groups.length > 1 && ", downloaded as a ZIP"}.
+              {t.createsBefore}
+              <strong className="text-foreground">{t.createsPdfs(groups.length)}</strong>
+              {t.createsAfter}
+              {groups.length > 1 && t.createsZip}
+              {t.createsEnd}
             </p>
           )}
         </div>
       </Panel>
       <ActionPanel
-        label={groups.length > 1 ? `Split into ${plural(groups.length, "PDF")}` : "Split PDF"}
+        label={groups.length > 1 ? t.splitInto(groups.length) : t.split}
         disabledReason={disabledReason}
         job={job.state}
         onRun={run}
