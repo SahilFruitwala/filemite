@@ -1,6 +1,7 @@
 import { Languages } from 'lucide-react';
 
 import { LOCALES, LOCALE_INFO, localePath, splitLocale, type Locale } from '@/i18n';
+import { LOCALE_COOKIE } from '@/i18n/detect';
 import { useLocale, useMessages } from '@/i18n/react';
 import { useRouterState } from '@tanstack/react-router';
 
@@ -23,7 +24,10 @@ export function LanguageSwitch() {
         value={locale}
         aria-label={language.label}
         onChange={(event) => {
-          window.location.assign(hrefFor(event.target.value as Locale));
+          const next = event.target.value as Locale;
+          // Remember the choice so language detection never overrides it.
+          document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+          window.location.assign(hrefFor(next));
         }}
         className="cursor-pointer appearance-none bg-transparent pr-1 outline-none"
       >

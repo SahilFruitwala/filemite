@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { LOCALES, LOCALE_INFO, TOOL_TEXT, localePath, localizeTool, negotiateLocale, splitLocale, getMessages } from '@/i18n';
+import { detectRedirect, readLocaleCookie } from '@/i18n/detect';
 import { createLocaleRewrite } from '@/i18n/router';
 import { seoHead, toolHead } from '@/lib/seo';
 import { tools } from '@/lib/tools';
@@ -108,5 +109,52 @@ describe('SEO', () => {
   it('treats untranslated pages as English-only', () => {
     const links = seoHead({ title: 'About', description: 'x', path: '/about' }).links;
     expect(links).toEqual([{ rel: 'canonical', href: 'https://www.filemite.com/about' }]);
+  });
+});
+
+describe('language detection', () => {
+  const translated = new Set(['/', '/pdf/merge']);
+  const base = {
+    method: 'GET',
+    pathname: '/',
+    translated,
+    accept: 'text/html,application/xhtml+xml',
+    acceptLanguage: 'de-DE,de;q=0.9,en;q=0.5',
+    cookie: null,
+    userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120',
+  };
+
+  it('sends a first-time visitor to their language', () => {
+    expect(detectRedirect(base)).toBe('/de');
+    expect(detectRedirect({ ...base, pathname: '/pdf/merge', acceptLanguage: 'ja' })).toBe('/ja/pdf/merge');
+    expect(detectRedirect({ ...base, pathname: '/pdf/merge/' })).toBe('/de/pdf/merge');
+  });
+
+  it('leaves English speakers and unsupported languages alone', () => {
+    expect(detectRedirect({ ...base, acceptLanguage: 'en-US,en;q=0.9' })).toBeNull();
+    expect(detectRedirect({ ...base, acceptLanguage: 'ko-KR' })).toBeNull();
+    expect(detectRedirect({ ...base, acceptLanguage: null })).toBeNull();
+  });
+
+  it('respects an explicit choice, including English', () => {
+    expect(detectRedirect({ ...base, cookie: 'fm_lang=en' })).toBeNull();
+    expect(detectRedirect({ ...base, cookie: 'a=1; fm_lang=fr; b=2' })).toBeNull();
+    // A garbage cookie is ignored rather than trusted.
+    expect(detectRedirect({ ...base, cookie: 'fm_lang=xx' })).toBe('/de');
+  });
+
+  it('never redirects crawlers, non-page requests, prefixed or English-only pages', () => {
+    expect(detectRedirect({ ...base, userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' })).toBeNull();
+    expect(detectRedirect({ ...base, accept: '*/*' })).toBeNull();
+    expect(detectRedirect({ ...base, method: 'POST' })).toBeNull();
+    expect(detectRedirect({ ...base, pathname: '/es' })).toBeNull();
+    expect(detectRedirect({ ...base, pathname: '/about' })).toBeNull();
+    expect(detectRedirect({ ...base, pathname: '/api/health' })).toBeNull();
+  });
+
+  it('reads the cookie only for known locales', () => {
+    expect(readLocaleCookie('fm_lang=zh')).toBe('zh');
+    expect(readLocaleCookie('xfm_lang=zh')).toBeNull();
+    expect(readLocaleCookie(undefined)).toBeNull();
   });
 });

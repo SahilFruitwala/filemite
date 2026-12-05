@@ -36,3 +36,26 @@ test('translated pages declare language alternates; untranslated ones canonical 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.filemite.com/about');
   await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
 });
+
+test.describe('language detection', () => {
+  test.use({ locale: 'de-DE' });
+
+  test('a first visit follows the browser language, and an explicit choice sticks', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/de$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+
+    await page.getByLabel('Sprache').selectOption('en');
+    await expect(page).toHaveURL(/localhost:\d+\/$/);
+
+    // The choice is remembered, so detection no longer applies.
+    await page.goto('/pdf/merge');
+    await expect(page).toHaveURL(/\/pdf\/merge$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  });
+
+  test('pages that exist only in English are never redirected', async ({ page }) => {
+    await page.goto('/about');
+    await expect(page).toHaveURL(/\/about$/);
+  });
+});

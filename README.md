@@ -64,6 +64,8 @@ src/i18n/
   react.tsx          LocaleProvider, useMessages, useLocalizedTool(s)
 ```
 
+**Choosing a language automatically.** A first-time visitor to an unprefixed home or tool page whose browser prefers a supported language gets a temporary (302) redirect to it (`src/i18n/detect.ts`, wired up in `src/server.ts`). It follows the browser's `Accept-Language` list rather than IP location, so a German speaker travelling abroad or an English reader in Tokyo gets what they set their browser to. It never fires once the visitor has used the language switcher (the `fm_lang` cookie, which includes choosing English), for crawlers, for pages that only exist in English, or for any `/<code>/…` URL. Responses carry `Vary: Accept-Language, Cookie` so shared caches don't serve one visitor's language to another.
+
 Translated pages get a self-referencing canonical, `hreflang` alternates and sitemap entries. Pages with no translation yet (about, blog, legal, comparison pages) still render under `/es/…` but canonical to their English URL, so they don't compete with it in search.
 
 To add a language: add it to `LOCALES` and `LOCALE_INFO`, create `messages/<code>.ts` and `content/<code>.ts`, and register them in `src/i18n/index.ts`. `src/i18n/i18n.test.ts` fails if a locale's message shape drifts from English or a tool is missing a translation. Anything not translated falls back to English. Not yet translated: the controls inside each tool, the per-tool guide (steps and FAQs), the site FAQ, and the static pages.

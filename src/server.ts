@@ -2,7 +2,9 @@ import handler, { createServerEntry } from '@tanstack/react-start/server-entry';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 import { splitLocale } from '@/i18n/config';
+import { detectRedirect } from '@/i18n/detect';
 import { SITE_URL } from '@/lib/site';
+import { tools } from '@/lib/tools';
 import { markdownResponse, notFoundMarkdown, pageMarkdown, wantsMarkdown } from '@/server/markdown';
 import { securityHeaders } from '@/server/security-headers';
 
@@ -59,6 +61,9 @@ async function compressResponse(response: Response, request: Request): Promise<R
   });
 }
 
+/** Pages that exist in every language: the home page and every tool. */
+const TRANSLATED_PATHS: ReadonlySet<string> = new Set(['/', ...tools.map((tool) => tool.href)]);
+
 /** Hosts that used to serve the app; they permanently redirect to the canonical origin. */
 const LEGACY_HOSTS = new Set(['micropng.sahilfruitwala.com']);
 
@@ -79,6 +84,27 @@ export default createServerEntry({
       });
     }
 
+    const detected = detectRedirect({
+      method: request.method,
+      pathname: url.pathname,
+      translated: TRANSLATED_PATHS,
+      accept: request.headers.get('accept'),
+      acceptLanguage: request.headers.get('accept-language'),
+      cookie: request.headers.get('cookie'),
+      userAgent: request.headers.get('user-agent'),
+    });
+    if (detected) {
+      // Temporary and uncacheable: the answer depends on the visitor's language and cookie.
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: `${detected}${url.search}`,
+          Vary: 'Accept, Accept-Language, Cookie',
+          'Cache-Control': 'private, no-store',
+        },
+      });
+    }
+
     const headOnly = request.method === 'HEAD';
     const markdown = (headOnly || request.method === 'GET') && wantsMarkdown(request.headers.get('accept'));
     const page = markdown ? pageMarkdown(splitLocale(url.pathname).path) : null;
@@ -93,7 +119,14 @@ export default createServerEntry({
     response = await compressResponse(response, request);
     try {
       // Pages differ by Accept (HTML vs Markdown), so caches must key on it.
-      if (response.headers.get('content-type')?.includes('text/html')) response.headers.append('Vary', 'Accept');
+      if (response.headers.get('content-type')?.includes('text/html')) {
+        response.headers.append('Vary', 'Accept');
+        // The unprefixed version of a translated page may redirect by language, so caches must key on it too.
+        const { locale, path } = splitLocale(url.pathname);
+        if (locale === 'en' && TRANSLATED_PATHS.has(path.replace(/\/$/, '') || '/')) {
+          response.headers.append('Vary', 'Accept-Language, Cookie');
+        }
+      }
       for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
         if (!response.headers.has(name)) response.headers.set(name, value);
       }
