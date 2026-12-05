@@ -13,11 +13,11 @@ export { ACCEPTED_IMAGE_TYPES };
 export const BROWSER_IMAGE_TYPES =
   "image/png,image/jpeg,image/webp,image/gif,image/avif";
 
-export const SERVER_IMAGE_HINT = `PNG, JPEG, WebP, HEIC · up to ${formatBytes(MAX_IMAGE_BYTES)}`;
-export const LARGE_IMAGE_HINT = `PNG, JPEG, WebP, HEIC · up to ${formatBytes(MAX_BROWSER_IMAGE_BYTES)} (HEIC over ${formatBytes(MAX_IMAGE_BYTES)} isn’t supported)`;
+export const SERVER_IMAGE_HINT = `PNG, JPEG, WebP, AVIF, HEIC · up to ${formatBytes(MAX_IMAGE_BYTES)}`;
+export const LARGE_IMAGE_HINT = `PNG, JPEG, WebP, AVIF, HEIC · up to ${formatBytes(MAX_BROWSER_IMAGE_BYTES)} (HEIC over ${formatBytes(MAX_IMAGE_BYTES)} isn’t supported)`;
 export const BROWSER_IMAGE_HINT = "PNG, JPEG, WebP, GIF, AVIF";
 
-const SERVER_EXT = /\.(jpe?g|png|webp|heic|heif)$/i;
+const SERVER_EXT = /\.(jpe?g|png|webp|avif|heic|heif)$/i;
 const BROWSER_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
 
 const HEIC = /hei[cf]/i;
@@ -39,7 +39,7 @@ export function imageProblem(
   const pattern = target === "server" ? SERVER_EXT : BROWSER_EXT;
   const typeOk =
     target === "server"
-      ? /^image\/(png|jpe?g|webp|heic|heif)$/.test(file.type)
+      ? /^image\/(png|jpe?g|webp|avif|heic|heif)$/.test(file.type)
       : /^image\/(png|jpe?g|webp|gif|avif)$/.test(file.type);
   if (!typeOk && !pattern.test(file.name)) {
     return `“${file.name}” isn’t a supported image.`;

@@ -29,7 +29,7 @@ export async function readImageUpload(request: Request): Promise<ImageUpload | R
 
   const buffer = Buffer.from(await file.arrayBuffer());
   const format = sniffFormat(buffer, file.type);
-  if (!format) return jsonError('Unsupported image format. Use PNG, JPEG, WebP or HEIC.', 415);
+  if (!format) return jsonError('Unsupported image format. Use PNG, JPEG, WebP, AVIF or HEIC.', 415);
 
   return { form, file, buffer, format };
 }

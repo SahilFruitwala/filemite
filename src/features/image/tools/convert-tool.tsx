@@ -32,7 +32,7 @@ import type { JobState } from '@/hooks/use-job';
 
 const tool = getTool('image-convert');
 
-type Format = 'jpeg' | 'png' | 'webp';
+type Format = 'jpeg' | 'png' | 'webp' | 'avif';
 type Quality = 'best' | 'mid';
 
 type Item = {
@@ -47,6 +47,7 @@ const FORMATS: { value: Format; label: string; hint: string }[] = [
   { value: 'jpeg', label: 'JPG', hint: 'Best for photos and the most widely supported. No transparency.' },
   { value: 'png', label: 'PNG', hint: 'Lossless and keeps transparency. Larger files.' },
   { value: 'webp', label: 'WebP', hint: 'Small files that keep transparency. Works on all modern browsers.' },
+  { value: 'avif', label: 'AVIF', hint: 'Usually the smallest files. Not every older app can open AVIF yet.' },
 ];
 
 /** Shows the converted image once it exists, so the output can be checked before it's saved. */

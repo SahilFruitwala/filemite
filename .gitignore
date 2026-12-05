@@ -50,6 +50,9 @@ next-env.d.ts
 # stale next cache
 /.next/
 
+# Tesseract worker/wasm/lang copied at build time
+/public/ocr/
+
 # Nitro build output
 .output/
 

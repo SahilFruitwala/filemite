@@ -300,6 +300,7 @@ describe('form and file parsing', () => {
       { bytes: [0xff, 0xd8, 0xff], format: 'jpeg' },
       { bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], format: 'png' },
       { bytes: [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50], format: 'webp' },
+      { bytes: [0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66], format: 'avif' },
     );
     fc.assert(
       fc.property(fc.uint8Array({ maxLength: 64 }), fc.option(fc.string(), { nil: undefined }), (bytes, mime) => {
@@ -308,7 +309,7 @@ describe('form and file parsing', () => {
       }),
     );
     fc.assert(
-      fc.property(magic, fc.uint8Array({ minLength: 12, maxLength: 64 }), fc.constantFrom('image/png', 'image/jpeg', 'image/webp', undefined), (m, tail, mime) => {
+      fc.property(magic, fc.uint8Array({ minLength: 12, maxLength: 64 }), fc.constantFrom('image/png', 'image/jpeg', 'image/webp', 'image/avif', undefined), (m, tail, mime) => {
         const bytes = Buffer.concat([Buffer.from(m.bytes), Buffer.from(tail)]);
         return sniffFormat(bytes, mime) === m.format;
       }),

@@ -10,8 +10,8 @@ Small, fast tools for images and PDFs — one app, one design system.
 
 | Image tools (server, in memory, unless marked *browser*) | PDF tools (in the browser) |
 | --- | --- |
-| **Compress** — PNG, JPEG, WebP, HEIC; batch of 10; Best / Balanced / Smallest | **Merge** — drag to reorder; bookmarks kept |
-| **Convert** — HEIC, PNG, JPEG, WebP to JPG, PNG or WebP at full size | **Split** — every N pages, custom ranges, or click to cut |
+| **Compress** — PNG, JPEG, WebP, AVIF, HEIC; batch of 10; Best / Balanced / Smallest | **Merge** — drag to reorder; bookmarks kept |
+| **Convert** — HEIC, PNG, JPEG, WebP, AVIF to JPG, PNG, WebP or AVIF at full size | **Split** — every N pages, custom ranges, or click to cut |
 | **Resize** — exact pixels or presets; cover / contain / fit / stretch | **Extract** — keep or remove pages; `1-3, 8, 10-z` ranges |
 | **Smart crop** — content-aware crops for social formats *(browser)* | **Compress** — by quality or to a target size; text stays sharp |
 | **Rotate & flip** — quarter turns and mirrors at full resolution *(browser)* | **Organize** — rotate pages and drag them into a new order |
@@ -25,8 +25,15 @@ Small, fast tools for images and PDFs — one app, one design system.
 | **Passport photo** — 300 dpi crops for common sizes and 4×6 / 5×7 / A4 print sheets *(browser)* | |
 | **Screenshot beautifier** — gradient backdrop, padding, shadow, window bar *(browser)* | |
 | **Annotate** — arrows, boxes, text, highlights, freehand and numbered steps *(browser)* | |
+| **Remove background** — plain-backdrop cutout to a transparent PNG *(browser)* | |
+| **Upscale** — 2× or 4× with optional sharpen; longest side capped at 8192 px *(browser)* | |
+| **Image to text** — English OCR *(browser)* | |
+| **QR code** — URL or text to PNG or SVG *(browser)* | |
+| **Optimize SVG** — strip comments and editor junk *(browser)* | |
+| **Round corners & border** — radius, colour, padding *(browser)* | |
+| **Meme** — top and bottom captions *(browser)* | |
 
-Images sent to the server are processed in memory with [Sharp](https://sharp.pixelplumbing.com/) and never stored. Each server tool also has a **Processing: This device** option that runs the same job in a Web Worker instead (`src/features/image/lib/browser-image.worker.ts`: mozjpeg for JPEG, the browser's encoders for PNG and WebP), so nothing is uploaded; it can't open HEIC, and PNGs come out larger because there's no palette quantisation. PDFs never leave the device: they're handled by [MuPDF](https://mupdf.com) compiled to WebAssembly, running in Web Workers.
+Images sent to the server are processed in memory with [Sharp](https://sharp.pixelplumbing.com/) and never stored. Each server tool also has a **Processing: This device** option that runs the same job in a Web Worker instead (`src/features/image/lib/browser-image.worker.ts`: mozjpeg for JPEG, `@jsquash/avif` for AVIF, the browser's encoders for PNG and WebP), so nothing is uploaded; it can't open HEIC, and PNGs come out larger because there's no palette quantisation. PDFs never leave the device: they're handled by [MuPDF](https://mupdf.com) compiled to WebAssembly, running in Web Workers.
 
 ## Project layout
 

@@ -22,7 +22,7 @@ const IN_MEMORY = `Images are processed in memory on the server and discarded as
 
 export const toolContent: Record<ToolId, ToolContent> = {
   'image-compress': {
-    summary: `Filemite compresses PNG, JPEG, WebP and HEIC images for free, with no sign-up and no watermark. Pick Best, Balanced or Smallest, drop in up to ${MAX_IMAGE_BATCH} images, and download smaller files that look the same. Images are processed in memory and never stored.`,
+    summary: `Filemite compresses PNG, JPEG, WebP, AVIF and HEIC images for free, with no sign-up and no watermark. Pick Best, Balanced or Smallest, drop in up to ${MAX_IMAGE_BATCH} images, and download smaller files that look the same. Images are processed in memory and never stored.`,
     steps: [
       'Drop your images onto the page, or choose them from your device.',
       'Pick Best, Balanced or Smallest, choose an output format if you want to change it, and check the before and after size.',
@@ -40,7 +40,7 @@ export const toolContent: Record<ToolId, ToolContent> = {
       },
       {
         question: 'Can I compress HEIC photos from my iPhone?',
-        answer: 'Yes. HEIC and HEIF files are accepted as input. With the original format kept they come out as JPEG, or you can choose WebP, JPEG or PNG.',
+        answer: 'Yes. HEIC and HEIF files are accepted as input. With the original format kept they come out as JPEG, or you can choose WebP, JPEG, PNG or AVIF.',
       },
     ],
   },
@@ -183,10 +183,10 @@ export const toolContent: Record<ToolId, ToolContent> = {
     ],
   },
   'image-convert': {
-    summary: `Filemite converts HEIC to JPG, PNG to WebP, WebP to PNG and more, up to ${MAX_IMAGE_BATCH} images at a time. Images are processed in memory and never stored.`,
+    summary: `Filemite converts HEIC to JPG, PNG to WebP, WebP to AVIF and more, up to ${MAX_IMAGE_BATCH} images at a time. Images are processed in memory and never stored.`,
     steps: [
-      'Add your images. HEIC, PNG, JPEG and WebP are accepted.',
-      'Choose JPG, PNG or WebP as the output format.',
+      'Add your images. HEIC, PNG, JPEG, WebP and AVIF are accepted.',
+      'Choose JPG, PNG, WebP or AVIF as the output format.',
       'Download the converted images.',
     ],
     faqs: [
@@ -197,7 +197,7 @@ export const toolContent: Record<ToolId, ToolContent> = {
       },
       {
         question: 'Which formats can I convert between?',
-        answer: 'You can convert HEIC, PNG, JPEG and WebP into JPG, PNG or WebP.',
+        answer: 'You can convert HEIC, PNG, JPEG, WebP and AVIF into JPG, PNG, WebP or AVIF.',
       },
       {
         question: 'Does Filemite store my images?',
@@ -294,6 +294,101 @@ export const toolContent: Record<ToolId, ToolContent> = {
         answer: 'Add the screenshot, choose the arrow or text tool, click where you want it, and download the result.',
       },
       { question: 'Is my screenshot uploaded?', answer: NO_UPLOAD },
+    ],
+  },
+  'image-background': {
+    summary:
+      'Filemite knocks out a plain backdrop from a photo and downloads a transparent PNG. Click the backdrop to sample its colour, then set the tolerance. It runs in your browser, so nothing is uploaded.',
+    steps: [
+      'Add a photo with a plain backdrop.',
+      'Pick the backdrop colour if the automatic sample is off, then set the tolerance.',
+      'Download the transparent PNG.',
+    ],
+    faqs: [
+      {
+        question: 'How do I remove the background from a photo?',
+        answer:
+          'Use a photo with a plain backdrop, add it, click the backdrop if needed, and download a PNG with transparency. Busy scenes and hair against similar colours are harder.',
+      },
+      { question: 'Is my photo uploaded?', answer: NO_UPLOAD },
+    ],
+  },
+  'image-upscale': {
+    summary:
+      'Filemite enlarges a photo 2× or 4× in your browser, with an optional sharpening pass. The longest side is capped at 8192 pixels so a huge result cannot exhaust the tab.',
+    steps: [
+      'Add the image.',
+      'Choose 2× or 4× and how much to sharpen.',
+      'Download the larger file.',
+    ],
+    faqs: [
+      {
+        question: 'How do I enlarge a photo without it going soft?',
+        answer:
+          'Pick 2× first and add a little sharpening. 4× is for small sources. The longest side will not go past 8192 pixels.',
+      },
+      { question: 'Is my image uploaded?', answer: NO_UPLOAD },
+    ],
+  },
+  'image-ocr': {
+    summary:
+      'Filemite reads English text from a photo or screenshot in your browser. The image is never uploaded. You can copy or edit the result before you leave.',
+    steps: ['Add a photo or screenshot.', 'Extract the text.', 'Copy or edit what came out.'],
+    faqs: [
+      {
+        question: 'How do I copy text out of a picture?',
+        answer: 'Add the picture, run extract, then copy the text. It works best on sharp English screenshots and printed pages.',
+      },
+      { question: 'Is my image uploaded to read the text?', answer: NO_UPLOAD },
+    ],
+  },
+  'image-qr': {
+    summary:
+      'Filemite turns a URL or any text into a QR code and lets you download it as PNG or SVG. It runs in your browser, so nothing is sent anywhere.',
+    steps: ['Type the URL or text.', 'Choose error correction and size.', 'Download a PNG or SVG.'],
+    faqs: [
+      {
+        question: 'How do I make a QR code from a URL?',
+        answer: 'Paste the URL, pick an error-correction level, and download the PNG or SVG. Higher correction makes a larger, tougher code.',
+      },
+      { question: 'Is the text uploaded?', answer: NO_UPLOAD },
+    ],
+  },
+  'image-svg': {
+    summary:
+      'Filemite minifies an SVG by stripping comments, editor metadata and extra whitespace. The picture is not redrawn. Files that contain script are refused. It runs in your browser.',
+    steps: ['Add an SVG file.', 'Optimize it.', 'Download the smaller SVG.'],
+    faqs: [
+      {
+        question: 'How do I make an SVG file smaller?',
+        answer:
+          'Drop the SVG and run optimize. Comments, Inkscape/Illustrator leftovers and extra spaces come off. Path data is left alone so the picture stays the same.',
+      },
+      { question: 'Is my SVG uploaded?', answer: NO_UPLOAD },
+    ],
+  },
+  'image-border': {
+    summary:
+      'Filemite rounds the corners of a photo and adds a coloured border and optional padding. It runs in your browser, so nothing is uploaded.',
+    steps: ['Add a photo.', 'Set the corner radius, border thickness and colour.', 'Download the framed image.'],
+    faqs: [
+      {
+        question: 'How do I round the corners of an image?',
+        answer: 'Add the image, raise the corner radius, optionally add a border, and download a PNG if you want the corners transparent.',
+      },
+      { question: 'Is my image uploaded?', answer: NO_UPLOAD },
+    ],
+  },
+  'image-meme': {
+    summary:
+      'Filemite adds top and bottom captions to a photo in the classic meme layout. It runs in your browser, so nothing is uploaded.',
+    steps: ['Add a photo.', 'Type the top and bottom text and set the size.', 'Download the meme.'],
+    faqs: [
+      {
+        question: 'How do I put meme text on a photo?',
+        answer: 'Add the photo, type the top and bottom captions, and download. The text is drawn in an Impact-like font with an outline so it stays readable.',
+      },
+      { question: 'Is my photo uploaded?', answer: NO_UPLOAD },
     ],
   },
   'pdf-merge': {

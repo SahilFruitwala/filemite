@@ -36,4 +36,4 @@ export const MAX_PDF_BYTES = 250 * 1024 * 1024;
 export const MAX_PDF_FILES = 20;
 
 export const ACCEPTED_IMAGE_TYPES =
-  'image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif';
+  'image/png,image/jpeg,image/webp,image/avif,image/heic,image/heif,.heic,.heif,.avif';

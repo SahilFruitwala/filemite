@@ -4,7 +4,7 @@
  */
 import type { ResizeFit } from './resize-plan';
 
-export type ImageFormat = 'jpeg' | 'png' | 'webp';
+export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'avif';
 
 export type BrowserImageJob =
   | {

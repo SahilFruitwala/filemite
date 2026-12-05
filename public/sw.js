@@ -35,7 +35,7 @@ self.addEventListener('fetch', (event) => {
   } else if (url.pathname.startsWith('/assets/')) {
     // Fingerprinted build output never changes, so cache-first is safe.
     event.respondWith(cacheFirst(request));
-  } else if (/\.(?:png|svg|ico|webp|woff2?|webmanifest|wasm)$/.test(url.pathname)) {
+  } else if (/\.(?:png|svg|ico|webp|woff2?|webmanifest|wasm|traineddata)$/.test(url.pathname)) {
     event.respondWith(staleWhileRevalidate(request));
   }
 });
