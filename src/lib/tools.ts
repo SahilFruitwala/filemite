@@ -128,7 +128,7 @@ export const tools: Tool[] = [
       'webp converter',
     ],
     emptyTitle: 'Drop images to compress',
-    emptyDescription: 'Add up to 20 images. Each is compressed as soon as it lands.',
+    emptyDescription: 'Add up to 10 images. Each is compressed as soon as it lands.',
     processing: 'server',
     icon: ImageDown,
   },
