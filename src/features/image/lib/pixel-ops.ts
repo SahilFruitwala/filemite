@@ -7,9 +7,30 @@
 export type Pixels = { data: Uint8ClampedArray; width: number; height: number };
 export type Rect = { x: number; y: number; width: number; height: number };
 
+/** Packs RGBA into one pixel word in the platform's byte order. */
+function packedRgba(rgba: [number, number, number, number]) {
+  const bytes = new Uint8Array(4);
+  bytes[0] = rgba[0];
+  bytes[1] = rgba[1];
+  bytes[2] = rgba[2];
+  bytes[3] = rgba[3];
+  return new Uint32Array(bytes.buffer)[0];
+}
+
 /** Paints the rectangle one solid colour. */
 export function fillRect(image: Pixels, rect: Rect, rgba: [number, number, number, number]) {
   const { data, width } = image;
+  if (rect.width <= 0 || rect.height <= 0) return;
+  // Word-sized row fills: same bytes as the per-channel loop, far fewer stores.
+  if (data.byteOffset % 4 === 0) {
+    const packed = packedRgba(rgba);
+    const view = new Uint32Array(data.buffer, data.byteOffset, (data.byteLength / 4) | 0);
+    for (let y = rect.y; y < rect.y + rect.height; y++) {
+      const start = y * width + rect.x;
+      view.fill(packed, start, start + rect.width);
+    }
+    return;
+  }
   for (let y = rect.y; y < rect.y + rect.height; y++) {
     for (let x = rect.x; x < rect.x + rect.width; x++) {
       const i = (y * width + x) * 4;
@@ -63,6 +84,19 @@ export function pixelate(image: Pixels, rect: Rect, blockSize: number) {
   }
 }
 
+/** mean[sum] is the window's mean, rounded as the original float pipeline rounded it. */
+const MEAN_CACHE = new Map<number, Uint8Array>();
+
+function meanTable(diameter: number) {
+  const cached = MEAN_CACHE.get(diameter);
+  if (cached) return cached;
+  const mean = new Uint8Array(255 * diameter + 1);
+  for (let sum = 0; sum < mean.length; sum++) mean[sum] = Math.round(Math.fround(sum / diameter));
+  // Huge radii are rare; don't pin multi-megabyte tables.
+  if (diameter <= 256) MEAN_CACHE.set(diameter, mean);
+  return mean;
+}
+
 /**
  * Blurs the rectangle with three box-blur passes (a close match for a Gaussian).
  * Samples never leave the rectangle, so nothing outside it bleeds in.
@@ -79,9 +113,7 @@ export function boxBlur(image: Pixels, rect: Rect, radius: number) {
 
   const { data, width } = image;
   const diameter = 2 * r + 1;
-  // mean[sum] is the window's mean, rounded as the original float pipeline rounded it.
-  const mean = new Uint8Array(255 * diameter + 1);
-  for (let sum = 0; sum < mean.length; sum++) mean[sum] = Math.round(Math.fround(sum / diameter));
+  const mean = meanTable(diameter);
 
   const stride = w * 4;
   const a = new Uint8Array(stride * h);

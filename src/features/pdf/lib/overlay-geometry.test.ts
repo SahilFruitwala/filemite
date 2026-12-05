@@ -34,6 +34,14 @@ describe("resizeBox", () => {
     expect(big.y + big.h).toBe(400);
   });
 
+  test("does not grow past the page when min size exceeds remaining room", () => {
+    const result = resizeBox({ x: 97, y: 50, w: 2, h: 2 }, "se", -1, -1, { width: 100, height: 100 });
+    expect(result.x).toBeGreaterThanOrEqual(0);
+    expect(result.y).toBeGreaterThanOrEqual(0);
+    expect(result.x + result.w).toBeLessThanOrEqual(100);
+    expect(result.y + result.h).toBeLessThanOrEqual(100);
+  });
+
   test("keepAspect preserves proportions from any corner", () => {
     for (const corner of ["nw", "ne", "sw", "se"] as const) {
       const result = resizeBox(box, corner, 24, 7, page, { keepAspect: true });
