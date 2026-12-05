@@ -19,7 +19,9 @@ import {
   type ArrowKey,
 } from './edit-geometry';
 import { imageProblem } from './files';
+import { frameLayout } from './frame';
 import { gifSize, pingPong } from './gif';
+import { upscaleSize } from './upscale';
 import {
   IDENTITY,
   canvasTransform,
@@ -275,8 +277,8 @@ describe('imageProblem (1d07f1f: files over the upload limit are compressed in t
   const file = fc
     .record({
       size: fc.oneof(fc.integer({ min: 0, max: MAX_IMAGE_BYTES * 2 }), fc.integer({ min: 0, max: MAX_BROWSER_IMAGE_BYTES * 2 })),
-      type: fc.constantFrom('image/png', 'image/jpeg', 'image/webp', 'image/heic', 'image/gif', 'application/pdf', ''),
-      ext: fc.constantFrom('png', 'jpg', 'heic', 'gif', 'txt'),
+      type: fc.constantFrom('image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/heic', 'image/gif', 'application/pdf', ''),
+      ext: fc.constantFrom('png', 'jpg', 'avif', 'heic', 'gif', 'txt'),
     })
     .map(({ size, type, ext }) => {
       const f = new File([], `photo.${ext}`, { type });
@@ -432,6 +434,38 @@ describe('small helpers', () => {
         if (frames.length < 3) return JSON.stringify(loop) === JSON.stringify(frames);
         const back = loop.slice(frames.length);
         return loop.length === 2 * frames.length - 2 && JSON.stringify(back) === JSON.stringify(frames.slice(1, -1).reverse());
+      }),
+    );
+  });
+});
+
+describe('upscaleSize', () => {
+  test('never exceeds the cap, and keeps the aspect ratio within rounding', () => {
+    fc.assert(
+      fc.property(side(6000), side(6000), fc.constantFrom(2 as const, 4 as const), fc.integer({ min: 64, max: 8192 }), (w, h, factor, maxSide) => {
+        const out = upscaleSize(w, h, factor, maxSide);
+        if (out.width < 1 || out.height < 1) return false;
+        if (out.width > maxSide || out.height > maxSide) return false;
+        const expected = Math.min(factor, maxSide / Math.max(w, h));
+        return Math.abs(out.scale - expected) < 1e-12;
+      }),
+    );
+  });
+});
+
+describe('frameLayout', () => {
+  test('the canvas is the photo plus twice the border and padding', () => {
+    fc.assert(
+      fc.property(side(2000), side(2000), fc.nat(80), fc.nat(80), fc.nat(50), (w, h, border, padding, radius) => {
+        const layout = frameLayout(w, h, { radius, border, padding });
+        const inset = border + padding;
+        return (
+          layout.width === w + inset * 2 &&
+          layout.height === h + inset * 2 &&
+          layout.image.x === inset &&
+          layout.image.width === w &&
+          layout.radius <= Math.floor(Math.min(w, h) / 2)
+        );
       }),
     );
   });

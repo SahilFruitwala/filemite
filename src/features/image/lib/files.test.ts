@@ -24,6 +24,12 @@ describe("imageProblem", () => {
     expect(imageProblem(file, "server", { large: true })).toMatch(/is over/);
   });
 
+  it("accepts AVIF on the server and in the browser", () => {
+    const file = fakeFile("a.avif", "image/avif", 1000);
+    expect(imageProblem(file, "server")).toBeNull();
+    expect(imageProblem(file, "browser")).toBeNull();
+  });
+
   it("rejects HEIC over the upload limit, since browsers cannot decode it", () => {
     const file = fakeFile("a.heic", "image/heic", big);
     expect(imageProblem(file, "server", { large: true })).toMatch(/HEIC/);

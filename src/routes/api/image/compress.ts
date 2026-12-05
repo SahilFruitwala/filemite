@@ -10,7 +10,7 @@ const MAX_WIDTH = 1920;
 
 const QUALITY: Record<string, number> = { best: 90, mid: 75, low: 40, lossless: 100 };
 const FITS: ResizeFit[] = ['cover', 'contain', 'inside', 'fill'];
-const FORMATS: ImageFormat[] = ['jpeg', 'png', 'webp'];
+const FORMATS: ImageFormat[] = ['jpeg', 'png', 'webp', 'avif'];
 
 export const Route = createFileRoute('/api/image/compress')({
   server: {

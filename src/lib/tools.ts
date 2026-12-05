@@ -6,13 +6,16 @@ import {
   ArrowRightLeft,
   Crop,
   Eraser,
+  Expand,
   EyeOff,
   FileArchive,
+  FileCode2,
   FileOutput,
   FilePenLine,
   FileX2,
   Film,
   FlipHorizontal2,
+  Frame,
   GalleryHorizontal,
   Gem,
   IdCard,
@@ -23,8 +26,12 @@ import {
   LayoutGrid,
   Palette,
   PencilLine,
+  QrCode,
+  Quote,
   RotateCw,
   Scaling,
+  ScanText,
+  Scissors,
   Signature,
   Sparkles,
   SplitSquareHorizontal,
@@ -53,6 +60,13 @@ export type ToolId =
   | 'image-passport'
   | 'image-beautify'
   | 'image-annotate'
+  | 'image-background'
+  | 'image-upscale'
+  | 'image-ocr'
+  | 'image-qr'
+  | 'image-svg'
+  | 'image-border'
+  | 'image-meme'
   | 'pdf-merge'
   | 'pdf-split'
   | 'pdf-extract'
@@ -91,7 +105,7 @@ export const SECTIONS: Record<
     label: 'Image',
     title: 'Image tools',
     description:
-      'Compress, convert, resize, crop, annotate and clean up PNG, JPEG, WebP and HEIC.',
+      'Compress, convert, resize, crop, annotate and clean up PNG, JPEG, WebP, AVIF and HEIC.',
     href: '/image/compress',
   },
   pdf: {
@@ -116,10 +130,10 @@ export const tools: Tool[] = [
     href: '/image/compress',
     title: 'Compress Images',
     shortTitle: 'Compress',
-    description: 'Shrink PNG, JPEG, WebP and HEIC files without visible quality loss.',
-    seoTitle: 'Compress Images Online — PNG, JPEG, WebP, HEIC',
+    description: 'Shrink PNG, JPEG, WebP, AVIF and HEIC files without visible quality loss.',
+    seoTitle: 'Compress Images Online — PNG, JPEG, WebP, AVIF, HEIC',
     seoDescription:
-      'Compress up to 10 images at once. Smart presets for PNG, JPEG and WebP, HEIC input supported. Processed in memory and never stored.',
+      'Compress up to 10 images at once. PNG, JPEG, WebP and AVIF, plus HEIC input. Processed in memory and never stored.',
     keywords: [
       'image compressor',
       'compress png',
@@ -266,13 +280,13 @@ export const tools: Tool[] = [
     href: '/image/convert',
     title: 'Convert Image Format',
     shortTitle: 'Convert',
-    description: 'Turn HEIC, PNG, JPEG and WebP into JPG, PNG or WebP — in one batch.',
-    seoTitle: 'Convert Images — HEIC to JPG, PNG to WebP and More',
+    description: 'Turn HEIC, PNG, JPEG, WebP and AVIF into JPG, PNG, WebP or AVIF — in one batch.',
+    seoTitle: 'Convert Images — HEIC to JPG, PNG to WebP, AVIF and More',
     seoDescription:
-      'Convert HEIC to JPG, PNG to WebP, WebP to PNG and more. Up to 10 images at once at full quality, processed in memory and never stored.',
-    keywords: ['heic to jpg', 'convert image', 'png to webp', 'webp to png', 'image converter'],
+      'Convert HEIC to JPG, PNG to WebP, WebP to AVIF and more. Up to 10 images at once at full quality, processed in memory and never stored.',
+    keywords: ['heic to jpg', 'convert image', 'png to webp', 'webp to png', 'avif converter', 'image converter'],
     emptyTitle: 'Drop images to convert',
-    emptyDescription: 'HEIC from an iPhone, PNG, JPEG or WebP. Pick the format after.',
+    emptyDescription: 'HEIC from an iPhone, PNG, JPEG, WebP or AVIF. Pick the format after.',
     processing: 'server',
     icon: ArrowRightLeft,
   },
@@ -355,6 +369,118 @@ export const tools: Tool[] = [
     emptyDescription: 'Then add arrows, boxes, text and numbered steps.',
     processing: 'browser',
     icon: PencilLine,
+  },
+  {
+    id: 'image-background',
+    section: 'image',
+    href: '/image/background',
+    title: 'Remove Background',
+    shortTitle: 'Cutout',
+    description: 'Knock out a plain backdrop so the subject sits on transparency.',
+    seoTitle: 'Remove Image Background — Free, In Your Browser',
+    seoDescription:
+      'Remove a plain background from a photo and download a transparent PNG. Click to sample the backdrop. Runs in your browser — nothing is uploaded.',
+    keywords: ['remove background', 'transparent background', 'cutout image', 'background remover'],
+    emptyTitle: 'Choose a photo with a plain backdrop',
+    emptyDescription: 'A studio sweep, a white wall or a solid colour works best.',
+    processing: 'browser',
+    icon: Scissors,
+  },
+  {
+    id: 'image-upscale',
+    section: 'image',
+    href: '/image/upscale',
+    title: 'Upscale Image',
+    shortTitle: 'Upscale',
+    description: 'Enlarge a photo 2× or 4×, with an optional sharpening pass.',
+    seoTitle: 'Upscale Image 2× or 4× — Free, In Your Browser',
+    seoDescription:
+      'Enlarge PNG, JPEG and WebP photos two or four times, with optional sharpening. Runs in your browser. The longest side is capped at 8192 pixels.',
+    keywords: ['upscale image', 'enlarge photo', 'increase image size', '2x image'],
+    emptyTitle: 'Choose an image to enlarge',
+    emptyDescription: 'Then pick 2× or 4×. The longest side stays at or under 8192 px.',
+    processing: 'browser',
+    icon: Expand,
+  },
+  {
+    id: 'image-ocr',
+    section: 'image',
+    href: '/image/ocr',
+    title: 'Image to Text',
+    shortTitle: 'OCR',
+    description: 'Read English text out of a photo or screenshot.',
+    seoTitle: 'Image to Text (OCR) — Free, In Your Browser',
+    seoDescription:
+      'Extract English text from a photo or screenshot. Recognition runs in your browser, so the image is never uploaded.',
+    keywords: ['image to text', 'ocr online', 'extract text from image', 'photo to text'],
+    emptyTitle: 'Choose a photo or screenshot',
+    emptyDescription: 'English text in the picture is copied out. Nothing is uploaded.',
+    processing: 'browser',
+    icon: ScanText,
+  },
+  {
+    id: 'image-qr',
+    section: 'image',
+    href: '/image/qr',
+    title: 'QR Code Generator',
+    shortTitle: 'QR',
+    description: 'Turn a URL or any text into a QR code, as PNG or SVG.',
+    seoTitle: 'QR Code Generator — Free, In Your Browser',
+    seoDescription:
+      'Make a QR code from a URL or any text and download it as PNG or SVG. Runs entirely in your browser.',
+    keywords: ['qr code generator', 'create qr code', 'url to qr', 'qr png'],
+    emptyTitle: 'Type a URL or some text',
+    emptyDescription: 'A QR code appears as you type. Download it as PNG or SVG.',
+    processing: 'browser',
+    icon: QrCode,
+  },
+  {
+    id: 'image-svg',
+    section: 'image',
+    href: '/image/svg',
+    title: 'Optimize SVG',
+    shortTitle: 'SVG',
+    description: 'Strip comments, editor junk and extra whitespace from an SVG.',
+    seoTitle: 'SVG Optimizer — Smaller Files, In Your Browser',
+    seoDescription:
+      'Minify an SVG by removing comments, editor metadata and extra whitespace. The picture stays the same. Runs in your browser — files with script are refused.',
+    keywords: ['svg optimizer', 'minify svg', 'compress svg', 'svgo'],
+    emptyTitle: 'Drop an SVG to shrink',
+    emptyDescription: 'Comments and editor metadata come off. The picture is unchanged.',
+    processing: 'browser',
+    icon: FileCode2,
+  },
+  {
+    id: 'image-border',
+    section: 'image',
+    href: '/image/border',
+    title: 'Round Corners & Border',
+    shortTitle: 'Border',
+    description: 'Round the corners of a photo and add a coloured border.',
+    seoTitle: 'Round Image Corners & Add a Border — In Your Browser',
+    seoDescription:
+      'Round the corners of a PNG, JPEG or WebP and add a coloured border and padding. Runs in your browser — nothing is uploaded.',
+    keywords: ['round corners', 'add border to image', 'rounded image', 'photo border'],
+    emptyTitle: 'Choose an image to frame',
+    emptyDescription: 'Then set the corner radius, border and colour.',
+    processing: 'browser',
+    icon: Frame,
+  },
+  {
+    id: 'image-meme',
+    section: 'image',
+    href: '/image/meme',
+    title: 'Meme Generator',
+    shortTitle: 'Meme',
+    description: 'Add top and bottom captions to a photo in the classic meme layout.',
+    seoTitle: 'Meme Generator — Top and Bottom Text, In Your Browser',
+    seoDescription:
+      'Turn a photo into a meme with top and bottom captions. Runs in your browser — nothing is uploaded.',
+    keywords: ['meme generator', 'add text to image', 'caption meme', 'impact font meme'],
+    emptyTitle: 'Choose a photo for a meme',
+    emptyDescription: 'Then type the top and bottom captions.',
+    processing: 'browser',
+    icon: Quote,
   },
   {
     id: 'pdf-merge',
@@ -564,19 +690,24 @@ const BATCH_TOOLS: ToolId[] = [
 /** Tools that need several files, so one file isn't enough. */
 const MULTI_ONLY_TOOLS: ToolId[] = ['image-collage', 'image-gif', 'pdf-merge'];
 
-export type FileKind = 'image' | 'pdf';
+export type FileKind = 'image' | 'pdf' | 'svg';
 
-/** Whether a file is an image or a PDF, or null for anything else. */
+/** Whether a file is an image, a PDF or an SVG, or null for anything else. */
 export function fileKind(file: File): FileKind | null {
   const name = file.name.toLowerCase();
   if (file.type === 'application/pdf' || name.endsWith('.pdf')) return 'pdf';
+  if (file.type === 'image/svg+xml' || name.endsWith('.svg')) return 'svg';
   if (file.type.startsWith('image/') || /\.(heic|heif)$/.test(name)) return 'image';
   return null;
 }
 
+const SKIP_FILE_TOOLS: ToolId[] = ['image-qr', 'image-svg'];
+
 /** The tools that can open this many files of this kind. */
 export function toolsForFiles(kind: FileKind, count: number): Tool[] {
+  if (kind === 'svg') return tools.filter((tool) => tool.id === 'image-svg');
   return tools.filter((tool) => {
+    if (SKIP_FILE_TOOLS.includes(tool.id)) return false;
     const takes: FileKind = tool.id === 'pdf-from-images' || tool.section === 'creator' ? 'image' : tool.section;
     if (takes !== kind) return false;
     return count > 1 ? BATCH_TOOLS.includes(tool.id) : !MULTI_ONLY_TOOLS.includes(tool.id);

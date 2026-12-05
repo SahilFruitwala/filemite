@@ -13,6 +13,7 @@ export default defineConfig([
     '.tanstack/**',
     '.vercel/**',
     'src/routeTree.gen.ts',
+    'public/ocr/**',
   ]),
   js.configs.recommended,
   ...tseslint.configs.recommended,

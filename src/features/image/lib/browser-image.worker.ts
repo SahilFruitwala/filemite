@@ -3,8 +3,9 @@
  * Browser version of the Sharp pipeline in src/server/image.ts, for visitors
  * who pick on-device processing (and for files too big to upload). Decodes
  * with createImageBitmap, draws on an OffscreenCanvas and encodes JPEG with
- * mozjpeg; PNG and WebP use the browser's own encoders.
+ * mozjpeg and AVIF with @jsquash/avif; PNG and WebP use the browser's own encoders.
  */
+import encodeAvif from '@jsquash/avif/encode';
 import createMozJpeg from '@jsquash/jpeg/codec/enc/mozjpeg_enc.js';
 import { defaultOptions } from '@jsquash/jpeg/meta.js';
 import { zipSync } from 'fflate';
@@ -86,6 +87,15 @@ async function encode(
   quality: number,
   lossless: boolean,
 ): Promise<Blob> {
+  if (format === 'avif') {
+    const imageData = surface.getContext('2d')!.getImageData(0, 0, surface.width, surface.height);
+    const bytes = await encodeAvif(imageData, {
+      quality: lossless ? 100 : quality,
+      lossless,
+      speed: 8,
+    });
+    return new Blob([new Uint8Array(bytes)], { type: 'image/avif' });
+  }
   if (format === 'jpeg') {
     const encoder = await loadMozJpeg();
     if (encoder) {
@@ -114,10 +124,11 @@ async function encode(
   return blob;
 }
 
-/** Keeps PNG, JPEG and WebP; anything else (GIF, AVIF) becomes PNG, as the server turns HEIC into JPEG. */
+/** Keeps PNG, JPEG, WebP and AVIF; GIF becomes PNG, as the server turns HEIC into JPEG. */
 function formatFor(file: Blob): ImageFormat {
   if (file.type === 'image/jpeg' || /hei[cf]/.test(file.type)) return 'jpeg';
   if (file.type === 'image/webp') return 'webp';
+  if (file.type === 'image/avif') return 'avif';
   return 'png';
 }
 

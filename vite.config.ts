@@ -5,6 +5,8 @@ import viteReact from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 
+import { ocrAssets } from './vite.ocr-assets';
+
 export default defineConfig({
   server: { port: 3000 },
   build: { cssMinify: 'lightningcss', target: 'es2022' },
@@ -16,12 +18,13 @@ export default defineConfig({
   // MuPDF and mozjpeg ship their own WASM loaders that locate the .wasm file
   // via import.meta.url; pre-bundling would break that path.
   optimizeDeps: {
-    exclude: ['mupdf', '@jsquash/jpeg'],
+    exclude: ['mupdf', '@jsquash/jpeg', '@jsquash/avif'],
   },
   worker: {
     format: 'es',
   },
   plugins: [
+    ocrAssets(),
     tailwindcss(),
     tanstackStart(),
     // Node serverless on Vercel — Sharp needs the Node runtime, not Edge.
@@ -38,6 +41,6 @@ export default defineConfig({
     viteReact(),
   ],
   ssr: {
-    external: ['sharp'],
+    external: ['sharp', 'tesseract.js'],
   },
 });

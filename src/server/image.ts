@@ -33,7 +33,7 @@ export function toInputError(error: unknown): ImageInputError | null {
   return null;
 }
 
-export type ImageFormat = 'jpeg' | 'png' | 'webp';
+export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'avif';
 export type ResizeFit = 'cover' | 'contain' | 'inside' | 'fill';
 
 const FIT_MAP: Record<ResizeFit, keyof FitEnum> = {
@@ -69,8 +69,11 @@ export function sniffFormat(
   ) {
     return 'webp';
   }
-  // HEIC/HEIF: ftyp box with heic/heif/mif1 brands
+  // HEIC/HEIF and AVIF share an ftyp box; AVIF brands win when both appear.
   if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+    const size = bytes.readUInt32BE(0);
+    const brands = bytes.subarray(8, Math.min(bytes.length, Math.max(12, size))).toString('ascii');
+    if (brands.includes('avif') || brands.includes('avis')) return 'avif';
     const brand = bytes.subarray(8, 12).toString('ascii');
     if (['heic', 'heif', 'mif1', 'msf1', 'heix', 'hevc'].includes(brand)) {
       return 'heif';
@@ -82,7 +85,9 @@ export function sniffFormat(
 
 function mimeFromString(mimeType?: string): ImageFormat | 'heif' | null {
   const fromMime = mimeType?.split('/')[1]?.toLowerCase().replace('jpg', 'jpeg');
-  if (fromMime === 'jpeg' || fromMime === 'png' || fromMime === 'webp') return fromMime;
+  if (fromMime === 'jpeg' || fromMime === 'png' || fromMime === 'webp' || fromMime === 'avif') {
+    return fromMime;
+  }
   if (fromMime === 'heic' || fromMime === 'heif') return 'heif';
   return null;
 }
@@ -181,6 +186,11 @@ function encodeSharp(
       });
     case 'webp':
       return pipeline.webp(lossless ? { lossless: true, quality: 100 } : { quality, effort: 4 });
+    case 'avif':
+      // Effort 2: AVIF is slower than WebP; keep the tiny-server queue moving.
+      return pipeline.avif(
+        lossless ? { lossless: true, quality: 100, effort: 2 } : { quality, effort: 2 },
+      );
   }
 }
 

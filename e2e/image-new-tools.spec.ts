@@ -11,6 +11,18 @@ async function download(page: Page, action: () => Promise<void>) {
 }
 
 test.describe('convert', () => {
+  test('PNG to AVIF keeps the full size', async ({ page }) => {
+    await page.goto('/image/convert');
+    await page.setInputFiles('input[type=file]', await greyImage(200, 100));
+    await page.getByRole('radio', { name: 'AVIF' }).click();
+    await page.getByRole('button', { name: 'Convert 1 image' }).click();
+    const file = await download(page, () => page.getByRole('button', { name: 'Download image' }).click());
+    expect(file.name).toBe('grey.avif');
+    const meta = await sharp(file.bytes).metadata();
+    expect([meta.width, meta.height]).toEqual([200, 100]);
+    expect(file.bytes.subarray(4, 8).toString('ascii')).toBe('ftyp');
+  });
+
   test('PNG to WebP keeps the full size', async ({ page }) => {
     await page.goto('/image/convert');
     await page.setInputFiles('input[type=file]', await greyImage(2400, 1600));

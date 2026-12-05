@@ -61,7 +61,7 @@ import { cn } from "@/lib/utils";
 const tool = getTool("image-compress");
 
 type Level = "best" | "mid" | "low";
-type OutputFormat = "original" | "webp" | "jpeg" | "png";
+type OutputFormat = "original" | "webp" | "jpeg" | "png" | "avif";
 
 const LEVELS: { value: Level; label: string }[] = [
   { value: "best", label: "Best" },
@@ -80,6 +80,7 @@ const FORMATS: { value: OutputFormat; label: string }[] = [
   { value: "webp", label: "WebP" },
   { value: "jpeg", label: "JPEG" },
   { value: "png", label: "PNG" },
+  { value: "avif", label: "AVIF" },
 ];
 
 const FORMAT_HINT: Record<OutputFormat, string> = {
@@ -87,6 +88,7 @@ const FORMAT_HINT: Record<OutputFormat, string> = {
   webp: "Smallest files, keeps transparency. Supported everywhere modern.",
   jpeg: "Best for photos. No transparency.",
   png: "Lossless edges for graphics and screenshots.",
+  avif: "Usually the smallest files. Not every older app can open AVIF yet.",
 };
 
 type Item = {

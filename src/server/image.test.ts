@@ -27,6 +27,23 @@ describe('sniffFormat', () => {
     expect(sniffFormat(await solid(8, 8, 'webp'), 'application/octet-stream')).toBe('webp');
   });
 
+  test('detects AVIF from the ftyp brand', () => {
+    const bytes = Buffer.alloc(16);
+    bytes.writeUInt32BE(16, 0);
+    bytes.write('ftyp', 4, 'ascii');
+    bytes.write('avif', 8, 'ascii');
+    expect(sniffFormat(bytes)).toBe('avif');
+  });
+
+  test('AVIF wins when both avif and heic brands appear', () => {
+    const bytes = Buffer.alloc(24);
+    bytes.writeUInt32BE(24, 0);
+    bytes.write('ftyp', 4, 'ascii');
+    bytes.write('heic', 8, 'ascii');
+    bytes.write('avif', 16, 'ascii');
+    expect(sniffFormat(bytes)).toBe('avif');
+  });
+
   test('detects HEIC from the ftyp brand', () => {
     const bytes = Buffer.alloc(16);
     bytes.write('ftyp', 4, 'ascii');
@@ -117,6 +134,17 @@ describe('processImage', () => {
       [input, out.data].map((buffer) => sharp(buffer).raw().toBuffer()),
     );
     expect(a.equals(b)).toBe(true);
+  });
+
+  test('encodes AVIF and keeps the original size', async () => {
+    const out = await processImage(await solid(48, 32), {
+      quality: 50,
+      targetFormat: 'avif',
+      maxWidth: undefined,
+    });
+    expect(out.format).toBe('avif');
+    expect(sniffFormat(out.data)).toBe('avif');
+    expect([out.width, out.height]).toEqual([48, 32]);
   });
 
   test('lower quality yields a smaller JPEG', async () => {

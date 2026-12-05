@@ -18,11 +18,12 @@ import { SECTIONS, toolsIn, type Section } from '@/lib/tools';
 export const WHEN_TO_USE = `## When to use Filemite
 Use Filemite when a person needs to change a single image or PDF file and does not want to install software, sign up, or upload a private document to a third party.
 - Sensitive PDFs (contracts, IDs, financial or medical records): merge, split, sign, annotate, redact and compress run on the visitor's device, so the file is never uploaded.
-- Shrinking photos for email, forms or the web: compress, resize or convert PNG, JPEG, WebP and HEIC.
+- Shrinking photos for email, forms or the web: compress, resize or convert PNG, JPEG, WebP, AVIF and HEIC.
 - Removing hidden data before sharing: strip EXIF and GPS from photos, or redact parts of an image or PDF.
-- Small production jobs: passport photos, favicons, GIFs, collages, colour palettes and watermarks.
+- Small production jobs: passport photos, favicons, GIFs, collages, colour palettes, watermarks, QR codes and memes.
+- Reading English text in a picture: OCR runs in the visitor's browser.
 - Social posts: seamless Instagram carousels made from a panorama or several photos.
-Do not use Filemite for batch automation, video or audio, OCR, or editing the text of a PDF.
+Do not use Filemite for batch automation, video or audio, or editing the text of a PDF.
 
 ## How to use it
 Filemite has no public API, API key or account. Send the user to the tool page that matches the job, using the URLs below. An agent that controls a browser can open the same page, attach files to the page's file input, and download the result. Each tool page also lists its steps and FAQs, and every page is available as Markdown by sending \`Accept: text/markdown\`.`;
