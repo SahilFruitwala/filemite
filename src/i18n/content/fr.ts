@@ -33,23 +33,23 @@ export const frTools: Record<string, ToolText> = {
     emptyDescription: 'Nous trouvons le point focal et le cadrons pour chaque format.',
   },
   'image-rotate': {
-    title: 'Pivoter et retourner une image',
+    title: 'Faire pivoter et retourner une image',
     shortTitle: 'Pivoter',
     description: 'Redressez une photo ou retournez-la en miroir, puis enregistrez-la en pleine résolution.',
-    seoTitle: 'Pivoter et retourner une image en ligne : gratuit, dans votre navigateur',
+    seoTitle: 'Faire pivoter et retourner une image en ligne : gratuit, dans votre navigateur',
     seoDescription:
       "Faites pivoter vos photos vers la gauche ou la droite et retournez-les horizontalement ou verticalement. Enregistrées en pleine résolution et jamais envoyées : tout se passe dans votre navigateur.",
-    emptyTitle: 'Choisissez une image à pivoter',
+    emptyTitle: 'Choisissez une image à faire pivoter',
     emptyDescription: 'Faites-la pivoter, retournez-la, puis enregistrez-la en taille réelle.',
   },
   'image-redact': {
-    title: 'Flouter et caviarder une image',
-    shortTitle: 'Caviarder',
+    title: 'Flouter et censurer une image',
+    shortTitle: 'Censurer',
     description: 'Masquez visages, noms et numéros avec un rectangle noir, de la pixellisation ou du flou.',
-    seoTitle: 'Flouter et caviarder des parties d’une image : privé, dans votre navigateur',
+    seoTitle: 'Flouter et censurer des parties d’une image : privé, dans votre navigateur',
     seoDescription:
       "Dessinez des cadres sur des visages, plaques d'immatriculation, noms ou numéros et masquez-les avec un bloc plein, de la pixellisation ou du flou. L'image ne quitte jamais votre appareil.",
-    emptyTitle: 'Choisissez une image à caviarder',
+    emptyTitle: 'Choisissez une image à censurer',
     emptyDescription: 'Dessinez ensuite des cadres sur tout ce que vous voulez masquer.',
   },
   'image-watermark': {
@@ -183,10 +183,10 @@ export const frTools: Record<string, ToolText> = {
     emptyDescription: 'Cliquez sur les pages ou saisissez des plages comme 1-3, 8, 10-z.',
   },
   'pdf-organize': {
-    title: 'Pivoter et réorganiser les pages',
+    title: 'Faire pivoter et réorganiser les pages',
     shortTitle: 'Organiser',
     description: 'Faites pivoter les pages et faites-les glisser dans un nouvel ordre. Rien ne quitte votre appareil.',
-    seoTitle: 'Pivoter et réorganiser les pages d’un PDF : gratuit, dans votre navigateur',
+    seoTitle: 'Faire pivoter et réorganiser les pages d’un PDF : gratuit, dans votre navigateur',
     seoDescription:
       'Faites pivoter des pages isolées ou tout le document et faites glisser les pages dans un nouvel ordre. Liens, formulaires et signets sont conservés. Les fichiers ne quittent jamais votre appareil.',
     emptyTitle: 'Choisissez un PDF à organiser',
@@ -243,13 +243,13 @@ export const frTools: Record<string, ToolText> = {
     emptyDescription: 'Cliquez pour ajouter du texte et des coches, faites glisser pour surligner ou dessiner.',
   },
   'pdf-redact': {
-    title: 'Caviarder un PDF',
-    shortTitle: 'Caviarder',
+    title: 'Censurer un PDF',
+    shortTitle: 'Censurer',
     description: 'Supprimez définitivement le texte et les images sous des rectangles noirs, pas seulement les recouvrir.',
-    seoTitle: 'Caviarder un PDF : supprimer définitivement les textes sensibles',
+    seoTitle: 'Censurer un PDF : supprimer définitivement les textes sensibles',
     seoDescription:
       "Dessinez des cadres sur des noms, des numéros et des images dans un PDF et supprimez définitivement ce qu'il y a dessous. Le texte est effacé du fichier, pas seulement masqué. Fonctionne dans votre navigateur.",
-    emptyTitle: 'Choisissez un PDF à caviarder',
+    emptyTitle: 'Choisissez un PDF à censurer',
     emptyDescription: 'Dessinez des cadres sur ce qu’il faut masquer. C’est supprimé du fichier pour de bon.',
   },
   'creator-carousel': {

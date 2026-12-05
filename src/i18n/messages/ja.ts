@@ -15,7 +15,7 @@ export const ja: Messages = {
     image: {
       label: '画像',
       title: '画像ツール',
-      description: 'PNG・JPEG・WebP・HEIC の圧縮、変換、リサイズ、トリミング、注釈付け、クリーンアップ。',
+      description: 'PNG・JPEG・WebP・HEIC の圧縮、変換、サイズ変更、切り抜き、注釈付け、クリーンアップ。',
     },
     pdf: {
       label: 'PDF',
@@ -83,7 +83,7 @@ export const ja: Messages = {
   site: {
     tagline: 'Filemite のPDFツールと画像ツール。プライベートで無料。',
     description:
-      'Filemite のPDFツールと画像ツール。画像の圧縮・変換・リサイズ・トリミング・注釈付け、PDFの結合・分割・署名・墨消し・圧縮に対応。無料、登録不要、何も保存しません。',
+      'Filemite のPDFツールと画像ツール。画像の圧縮・変換・サイズ変更・切り抜き・注釈付け、PDFの結合・分割・署名・墨消し・圧縮に対応。無料、登録不要、何も保存しません。',
     homeTitle: 'Filemite PDFツール&画像ツール:無料・プライベート・登録不要',
   },
 };

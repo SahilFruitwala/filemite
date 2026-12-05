@@ -143,10 +143,10 @@ export const deTools: Record<string, ToolText> = {
     emptyDescription: 'Wir rahmen ihn mit Hintergrund, Schatten und runden Ecken ein.',
   },
   'image-annotate': {
-    title: 'Bild kommentieren',
-    shortTitle: 'Kommentieren',
+    title: 'Bild beschriften',
+    shortTitle: 'Beschriften',
     description: 'Pfeile, Rahmen, Text und nummerierte Schritte zu Screenshots und Fotos hinzufügen.',
-    seoTitle: 'Screenshots kommentieren: Pfeile, Rahmen, Text und Schritte',
+    seoTitle: 'Screenshots beschriften: Pfeile, Rahmen, Text und Schritte',
     seoDescription:
       'Markiere einen Screenshot oder ein Foto mit Pfeilen, Rechtecken, Hervorhebungen, Text, nummerierten Schritten und Freihandzeichnung. Läuft in deinem Browser, nichts wird hochgeladen.',
     emptyTitle: 'Bild zum Markieren auswählen',
@@ -223,13 +223,13 @@ export const deTools: Record<string, ToolText> = {
     emptyDescription: 'Jede Seite wird zu einem Bild, das du herunterladen kannst.',
   },
   'pdf-sign': {
-    title: 'PDF signieren',
-    shortTitle: 'Signieren',
+    title: 'PDF unterschreiben',
+    shortTitle: 'Unterschreiben',
     description: 'Unterschrift zeichnen, tippen oder hochladen und an beliebiger Stelle der Seite platzieren.',
-    seoTitle: 'PDF online signieren: Unterschrift zeichnen, tippen oder hochladen',
+    seoTitle: 'PDF online unterschreiben: Unterschrift zeichnen, tippen oder hochladen',
     seoDescription:
-      'Signiere ein PDF, indem du deine Unterschrift zeichnest, tippst oder hochlädst, und ziehe sie dann an die richtige Stelle und passe die Größe an. Dein Dokument verlässt nie dein Gerät.',
-    emptyTitle: 'PDF zum Signieren auswählen',
+      'Unterschreibe ein PDF, indem du deine Unterschrift zeichnest, tippst oder hochlädst, und ziehe sie dann an die richtige Stelle und passe die Größe an. Dein Dokument verlässt nie dein Gerät.',
+    emptyTitle: 'PDF zum Unterschreiben auswählen',
     emptyDescription: 'Erstelle deine Unterschrift und setze sie auf die Seite.',
   },
   'pdf-annotate': {

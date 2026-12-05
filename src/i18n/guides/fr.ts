@@ -469,18 +469,18 @@ export const frGuides: Record<ToolId, ToolContent> = {
     steps: [
       'Ajoutez le PDF.',
       'Dessinez des cadres sur les noms, numéros ou images à supprimer.',
-      'Téléchargez le PDF caviardé, où le contenu recouvert a disparu pour de bon.',
+      'Téléchargez le PDF censuré, où le contenu recouvert a disparu pour de bon.',
     ],
     faqs: [
       {
-        question: 'Comment caviarder correctement un PDF ?',
+        question: 'Comment censurer correctement un PDF ?',
         answer:
           'Utilisez un outil qui supprime le contenu sous le rectangle au lieu de dessiner une forme par-dessus. Filemite retire du fichier le texte et les images sous-jacents : ils ne peuvent donc être ni copiés ni récupérés.',
       },
       {
         question: 'Pourquoi un rectangle noir ne suffit-il pas à masquer du texte dans un PDF ?',
         answer:
-          'Une forme dessinée par-dessus laisse le texte d’origine dans le fichier, où il peut encore être sélectionné, copié ou extrait. Le vrai caviardage le supprime.',
+          'Une forme dessinée par-dessus laisse le texte d’origine dans le fichier, où il peut encore être sélectionné, copié ou extrait. La vraie censure le supprime.',
       },
       { question: 'Mon PDF est-il envoyé ?', answer: PDF_LOCAL },
     ],
@@ -491,7 +491,7 @@ export const frSiteFaqs: Faq[] = [
   {
     question: 'Qu’est-ce que Filemite ?',
     answer:
-      'Filemite est un site gratuit proposant de petits outils ciblés pour les images et les PDF : compresser, convertir, redimensionner, recadrer, caviarder et annoter des images, et fusionner, diviser, signer, caviarder et compresser des PDF. Pas d’inscription, pas de filigrane.',
+      'Filemite est un site gratuit proposant de petits outils ciblés pour les images et les PDF : compresser, convertir, redimensionner, recadrer, censurer et annoter des images, et fusionner, diviser, signer, censurer et compresser des PDF. Pas d’inscription, pas de filigrane.',
   },
   {
     question: 'Filemite est-il vraiment gratuit ?',
@@ -505,7 +505,7 @@ export const frSiteFaqs: Faq[] = [
   {
     question: 'Filemite est-il sûr pour des documents sensibles ?',
     answer:
-      'Les outils PDF, y compris signer et caviarder, s’exécutent sur votre appareil : contrats, pièces d’identité et documents financiers ne sont donc jamais envoyés.',
+      'Les outils PDF, y compris signer et censurer, s’exécutent sur votre appareil : contrats, pièces d’identité et documents financiers ne sont donc jamais envoyés.',
   },
   {
     question: 'Y a-t-il une limite de taille de fichier ?',

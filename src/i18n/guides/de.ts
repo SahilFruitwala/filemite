@@ -291,7 +291,7 @@ export const deGuides: Record<ToolId, ToolContent> = {
     steps: [
       'Füge einen Screenshot oder ein Foto hinzu.',
       'Wähle ein Werkzeug und zeichne oder tippe auf dem Bild.',
-      'Lade das kommentierte Bild herunter.',
+      'Lade das beschriftete Bild herunter.',
     ],
     faqs: [
       {
@@ -427,17 +427,17 @@ export const deGuides: Record<ToolId, ToolContent> = {
   },
   'pdf-sign': {
     summary:
-      'Filemite signiert ein PDF mit einer Unterschrift, die du zeichnest, tippst oder hochlädst und dann an die richtige Stelle ziehst und in der Größe anpasst. Dein Dokument wird nie hochgeladen.',
+      'Filemite unterschreibt ein PDF mit einer Unterschrift, die du zeichnest, tippst oder hochlädst und dann an die richtige Stelle ziehst und in der Größe anpasst. Dein Dokument wird nie hochgeladen.',
     steps: [
       'Füge das PDF hinzu.',
       'Zeichne, tippe oder lade deine Unterschrift hoch.',
-      'Ziehe sie auf die Seite, passe die Größe an und lade das signierte PDF herunter.',
+      'Ziehe sie auf die Seite, passe die Größe an und lade das unterschriebene PDF herunter.',
     ],
     faqs: [
       {
         question: 'Wie unterschreibe ich ein PDF, ohne es zu drucken?',
         answer:
-          'Füge das PDF hinzu, erstelle deine Unterschrift durch Zeichnen, Tippen oder Hochladen eines Bildes, platziere sie auf der Seite und lade die signierte Datei herunter.',
+          'Füge das PDF hinzu, erstelle deine Unterschrift durch Zeichnen, Tippen oder Hochladen eines Bildes, platziere sie auf der Seite und lade die unterschriebene Datei herunter.',
       },
       {
         question: 'Ist es sicher, hier einen Vertrag zu unterschreiben?',
@@ -491,7 +491,7 @@ export const deSiteFaqs: Faq[] = [
   {
     question: 'Was ist Filemite?',
     answer:
-      'Filemite ist eine kostenlose Website mit kleinen, fokussierten Tools für Bilder und PDFs: Bilder komprimieren, konvertieren, skalieren, beschneiden, schwärzen und kommentieren sowie PDFs zusammenfügen, teilen, signieren, schwärzen und komprimieren. Es gibt keine Anmeldung und kein Wasserzeichen.',
+      'Filemite ist eine kostenlose Website mit kleinen, fokussierten Tools für Bilder und PDFs: Bilder komprimieren, konvertieren, skalieren, beschneiden, schwärzen und beschriften sowie PDFs zusammenfügen, teilen, unterschreiben, schwärzen und komprimieren. Es gibt keine Anmeldung und kein Wasserzeichen.',
   },
   {
     question: 'Ist Filemite wirklich kostenlos?',
@@ -505,7 +505,7 @@ export const deSiteFaqs: Faq[] = [
   {
     question: 'Ist Filemite für sensible Dokumente sicher?',
     answer:
-      'Die PDF-Tools, einschließlich Signieren und Schwärzen, laufen auf deinem Gerät, Verträge, Ausweise und Finanzdokumente werden also nie hochgeladen.',
+      'Die PDF-Tools, einschließlich Unterschreiben und Schwärzen, laufen auf deinem Gerät, Verträge, Ausweise und Finanzdokumente werden also nie hochgeladen.',
   },
   {
     question: 'Gibt es eine Dateigrößenbegrenzung?',

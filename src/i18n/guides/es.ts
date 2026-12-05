@@ -465,18 +465,18 @@ export const esGuides: Record<ToolId, ToolContent> = {
     steps: [
       'Añade el PDF.',
       'Dibuja recuadros sobre los nombres, números o imágenes que quieras quitar.',
-      'Descarga el PDF tachado, donde el contenido cubierto ha desaparecido para siempre.',
+      'Descarga el PDF censurado, donde el contenido cubierto ha desaparecido para siempre.',
     ],
     faqs: [
       {
-        question: '¿Cómo tacho un PDF correctamente?',
+        question: '¿Cómo censuro un PDF correctamente?',
         answer:
           'Usa una herramienta que elimine el contenido bajo el recuadro en lugar de dibujar una forma encima. Filemite quita del archivo el texto y las imágenes subyacentes, de modo que no se pueden copiar ni recuperar.',
       },
       {
         question: '¿Por qué un rectángulo negro no basta para ocultar texto en un PDF?',
         answer:
-          'Una forma dibujada encima deja el texto original en el archivo, donde todavía se puede seleccionar, copiar o extraer. La tachadura real lo elimina.',
+          'Una forma dibujada encima deja el texto original en el archivo, donde todavía se puede seleccionar, copiar o extraer. La censura real lo elimina.',
       },
       { question: '¿Se sube mi PDF?', answer: PDF_LOCAL },
     ],
@@ -487,7 +487,7 @@ export const esSiteFaqs: Faq[] = [
   {
     question: '¿Qué es Filemite?',
     answer:
-      'Filemite es un sitio web gratuito con herramientas pequeñas y enfocadas para imágenes y PDF: comprimir, convertir, redimensionar, recortar, tachar y anotar imágenes, y unir, dividir, firmar, tachar y comprimir PDF. No hay registro ni marca de agua.',
+      'Filemite es un sitio web gratuito con herramientas pequeñas y enfocadas para imágenes y PDF: comprimir, convertir, redimensionar, recortar, censurar y anotar imágenes, y unir, dividir, firmar, censurar y comprimir PDF. No hay registro ni marca de agua.',
   },
   {
     question: '¿Filemite es realmente gratis?',
@@ -501,7 +501,7 @@ export const esSiteFaqs: Faq[] = [
   {
     question: '¿Es seguro usar Filemite con documentos sensibles?',
     answer:
-      'Las herramientas de PDF, incluidas firmar y tachar, se ejecutan en tu dispositivo, así que los contratos, los documentos de identidad y los documentos financieros nunca se suben.',
+      'Las herramientas de PDF, incluidas firmar y censurar, se ejecutan en tu dispositivo, así que los contratos, los documentos de identidad y los documentos financieros nunca se suben.',
   },
   {
     question: '¿Hay un límite de tamaño de archivo?',
