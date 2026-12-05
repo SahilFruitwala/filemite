@@ -29,6 +29,7 @@ describe('planResize', () => {
     [640, 480, 1920, 1080, 'inside'],
     [4000, 3000, 800, undefined, 'cover'],
     [4000, 3000, undefined, 500, 'cover'],
+    [235, 240, undefined, 312, 'cover'],
   ];
 
   test.each(cases)('%ix%i to %sx%s (%s) matches Sharp', async (sw, sh, w, h, fit) => {

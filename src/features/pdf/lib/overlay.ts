@@ -62,7 +62,7 @@ export type Overlay =
   | StepMark;
 
 /** Helvetica digit width as a share of the font size, for centring numbers. */
-export const DIGIT_WIDTH = 0.556;
+const DIGIT_WIDTH = 0.556;
 
 /** Size and baseline for the number inside a step marker of the given diameter. */
 export function stepText(box: Box, number: number) {
@@ -137,18 +137,6 @@ export function normalizeBox(a: { x: number; y: number }, b: { x: number; y: num
     y: Math.min(a.y, b.y),
     w: Math.abs(a.x - b.x),
     h: Math.abs(a.y - b.y),
-  };
-}
-
-/** Keeps a box inside a page of `width` × `height` points. */
-export function clampBox(box: Box, width: number, height: number): Box {
-  const w = Math.min(box.w, width);
-  const h = Math.min(box.h, height);
-  return {
-    x: Math.min(Math.max(0, box.x), width - w),
-    y: Math.min(Math.max(0, box.y), height - h),
-    w,
-    h,
   };
 }
 

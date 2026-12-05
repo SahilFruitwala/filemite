@@ -72,6 +72,18 @@ describe('sitemap (5f28e88: it listed pages that were never built)', () => {
   });
 });
 
+describe('pdf-merge copy (84b0c97: it claimed links and form fields were kept)', () => {
+  test('merge copy says links and form fields are not carried over; only organize claims they are kept', () => {
+    const merge = JSON.stringify(toolContent['pdf-merge']);
+    expect(merge).toMatch(/not carried over/i);
+    expect(merge).not.toMatch(/links and form fields are kept/i);
+    const kept = Object.entries(toolContent)
+      .filter(([, content]) => /links and form fields are kept/i.test(JSON.stringify(content)))
+      .map(([id]) => id);
+    expect(kept).toEqual(['pdf-organize']);
+  });
+});
+
 describe('copy that quotes limits (bb4c504: a page said “up to 20 images” when the limit was 10)', () => {
   test('every “up to N images” in an image tool’s text matches the batch limit', () => {
     const texts = tools

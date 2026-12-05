@@ -219,7 +219,11 @@ describe('planResize (0d9f9bf: browser resize gives the same size as Sharp)', ()
           expect([plan.width, plan.height]).toEqual([info.width, info.height]);
         },
       ),
-      { numRuns: 150 },
+      {
+        numRuns: 150,
+        // 235×240 → height 312 is 305.5 with dest/src, 305.4999… with Sharp's 1/(src/dest).
+        examples: [[235, 240, undefined, 312, 'cover']],
+      },
     );
   }, 60_000);
 

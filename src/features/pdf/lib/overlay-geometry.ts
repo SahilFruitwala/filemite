@@ -40,18 +40,26 @@ export function resizeBox(
   // Dragging past the fixed corner flips the box to the other side of it.
   const left = dragX < anchorX;
   const up = dragY < anchorY;
+  const roomW = left ? anchorX : page.width - anchorX;
+  const roomH = up ? anchorY : page.height - anchorY;
+  // Don't force `min` when the page hasn't got that much room — that used to
+  // push a mark past the edge (a 2×2 box at x=97 on a 100-pt page).
+  const minW = Math.min(min, Math.max(0, roomW));
+  const minH = Math.min(min, Math.max(0, roomH));
 
-  let width = Math.max(min, Math.abs(dragX - anchorX));
-  let height = Math.max(min, Math.abs(dragY - anchorY));
+  let width = Math.max(minW, Math.abs(dragX - anchorX));
+  let height = Math.max(minH, Math.abs(dragY - anchorY));
 
   if (keepAspect && box.w > 0 && box.h > 0) {
-    const room = {
-      width: left ? anchorX : page.width - anchorX,
-      height: up ? anchorY : page.height - anchorY,
-    };
     const ratio = box.w / box.h;
-    width = Math.max(min, Math.min(width, room.width, room.height * ratio));
+    width = Math.max(minW, Math.min(width, roomW, roomH * ratio));
     height = width / ratio;
+    if (height > roomH) {
+      height = roomH;
+      width = height * ratio;
+    }
+    width = Math.min(width, roomW);
+    height = Math.min(height, roomH);
   }
 
   const movingX = left ? anchorX - width : anchorX + width;

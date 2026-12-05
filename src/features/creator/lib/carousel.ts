@@ -30,7 +30,7 @@ export function placementRect(placement: Placement, aspect: number): Rect {
 }
 
 /** Where slide `index` starts on the strip. */
-export function slideX(index: number): number {
+function slideX(index: number): number {
   return index * SLIDE_WIDTH;
 }
 

@@ -27,10 +27,6 @@ export async function loadJpegEncoder(wasm?: WebAssembly.Module) {
   })) as MozJpegModule;
 }
 
-export function hasMozJpeg() {
-  return encoder !== null;
-}
-
 /** Encodes packed RGB or gray samples. Returns null if mozjpeg isn't loaded. */
 export function encodeMozJpeg(
   samples: Uint8Array,
