@@ -46,13 +46,15 @@ import {
 } from "@/features/pdf/lib/page-order";
 import { useJob } from "@/hooks/use-job";
 import { downloadFile, type OutputFile } from "@/lib/download";
-import { baseName, plural } from "@/lib/format";
+import { baseName } from "@/lib/format";
+import { useUi } from "@/i18n/react";
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
 const tool = getTool("pdf-organize");
 
 export function OrganizeTool() {
+  const { organize: t, pdf, extract } = useUi();
   const documents = usePdfDocuments({ multiple: false });
   const job = useJob<OutputFile & { pageCount: number }>('pdf_organize');
   // Edits belong to one document; opening another starts from its own page order.
@@ -98,9 +100,9 @@ export function OrganizeTool() {
   const moved = movedCount(slots);
   const rotated = rotatedCount(slots);
   const disabledReason = !pageCount
-    ? "Add a PDF first."
+    ? t.addPdf
     : isUnchanged(slots)
-      ? "Reorder or rotate some pages first."
+      ? t.changeFirst
       : null;
 
   const run = () => {
@@ -119,35 +121,35 @@ export function OrganizeTool() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <p className="mr-auto text-sm font-medium">
-              {plural(ready.pageCount, "page")}
+              {pdf.pageCount(ready.pageCount)}
               <span className="ml-2 hidden text-xs font-normal text-muted-foreground sm:inline">
-                <span className="[@media(hover:none)]:hidden">Drag pages to reorder</span>
+                <span className="[@media(hover:none)]:hidden">{t.dragToReorder}</span>
                 <span className="hidden [@media(hover:none)]:inline">
-                  Press and hold a page to move it
+                  {t.holdToMove}
                 </span>
               </span>
             </p>
             <Button
               variant="outline"
               size="sm"
-              aria-label="Rotate all pages left"
+              aria-label={t.rotateAllLeft}
               onClick={() => change((s) => rotateAll(s, -90))}
             >
               <RotateCcw />
-              All left
+              {t.allLeft}
             </Button>
             <Button
               variant="outline"
               size="sm"
-              aria-label="Rotate all pages right"
+              aria-label={t.rotateAllRight}
               onClick={() => change((s) => rotateAll(s, 90))}
             >
               <RotateCw />
-              All right
+              {t.allRight}
             </Button>
             <Button variant="outline" size="sm" onClick={() => change(reverseSlots)}>
               <ArrowLeftRight />
-              Reverse
+              {t.reverse}
             </Button>
             <Button
               variant="ghost"
@@ -156,7 +158,7 @@ export function OrganizeTool() {
               onClick={() => change(() => initialSlots(ready.pageCount))}
             >
               <Undo2 />
-              Reset
+              {t.reset}
             </Button>
           </div>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -183,7 +185,7 @@ export function OrganizeTool() {
 
   const sidebar = result ? (
     <ResultPanel
-      title="Your PDF is ready"
+      title={t.ready}
       onDownload={() => downloadFile(result)}
       onStartOver={documentsApi.clear}
     >
@@ -195,35 +197,35 @@ export function OrganizeTool() {
     </ResultPanel>
   ) : (
     <>
-      <Panel title="Changes">
+      <Panel title={t.changes}>
         {isUnchanged(slots) ? (
           <p className="text-sm text-muted-foreground">
-            Drag pages into a new order or use the arrows under a page to rotate it.
+            {t.hint}
           </p>
         ) : (
           <ul className="space-y-1 text-sm text-muted-foreground">
             {moved > 0 && (
               <li>
-                <strong className="text-foreground">{plural(moved, "page")}</strong> in a new position
+                <strong className="text-foreground">{pdf.pageCount(moved)}</strong>{t.movedPost}
               </li>
             )}
             {rotated > 0 && (
               <li>
-                <strong className="text-foreground">{plural(rotated, "page")}</strong> rotated
+                <strong className="text-foreground">{pdf.pageCount(rotated)}</strong>{t.rotatedPost}
               </li>
             )}
           </ul>
         )}
         <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
-          To delete pages, use{" "}
+          {t.deleteBefore}
           <Link to="/pdf/extract" className="font-medium text-foreground underline underline-offset-2">
-            Extract pages
+            {extract.extract}
           </Link>
-          .
+          {t.deleteAfter}
         </p>
       </Panel>
       <ActionPanel
-        label="Save PDF"
+        label={t.save}
         disabledReason={disabledReason}
         job={job.state}
         onRun={run}
@@ -245,6 +247,7 @@ function PageCard({
   position: number;
   onRotate: (degrees: 90 | -90) => void;
 }) {
+  const { organize: t } = useUi();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: slot.page,
   });
@@ -263,7 +266,7 @@ function PageCard({
       <div
         {...attributes}
         {...listeners}
-        aria-label={`Page ${slot.page}, position ${position}${slot.rotate ? `, rotated ${slot.rotate} degrees` : ""}. Press space to move.`}
+        aria-label={t.pageLabel(slot.page, position, slot.rotate)}
         className="cursor-grab touch-manipulation overflow-hidden bg-muted outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset active:cursor-grabbing"
       >
         <div
@@ -277,14 +280,14 @@ function PageCard({
         <GripVertical className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <span
           className={cn("mr-auto tabular", position !== slot.page && "font-medium text-primary")}
-          title={position !== slot.page ? `Moved — originally page ${slot.page}` : undefined}
+          title={position !== slot.page ? t.movedFrom(slot.page) : undefined}
         >
           {position}
         </span>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={`Rotate page ${slot.page} left`}
+          aria-label={t.rotateLeft(slot.page)}
           onClick={() => onRotate(-90)}
         >
           <RotateCcw />
@@ -292,7 +295,7 @@ function PageCard({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={`Rotate page ${slot.page} right`}
+          aria-label={t.rotateRight(slot.page)}
           onClick={() => onRotate(90)}
         >
           <RotateCw />

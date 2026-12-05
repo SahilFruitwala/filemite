@@ -300,6 +300,31 @@ export const en = {
     compressTo: (size: string) => `Compress to ${size}`,
     compress: 'Compress PDF',
   },
+  organize: {
+    addPdf: 'Add a PDF first.',
+    changeFirst: 'Reorder or rotate some pages first.',
+    dragToReorder: 'Drag pages to reorder',
+    holdToMove: 'Press and hold a page to move it',
+    rotateAllLeft: 'Rotate all pages left',
+    rotateAllRight: 'Rotate all pages right',
+    allLeft: 'All left',
+    allRight: 'All right',
+    reverse: 'Reverse',
+    reset: 'Reset',
+    ready: 'Your PDF is ready',
+    changes: 'Changes',
+    hint: 'Drag pages into a new order or use the arrows under a page to rotate it.',
+    movedPost: ' in a new position',
+    rotatedPost: ' rotated',
+    deleteBefore: 'To delete pages, use ',
+    deleteAfter: '.',
+    save: 'Save PDF',
+    pageLabel: (page: number, position: number, rotate: number) =>
+      `Page ${page}, position ${position}${rotate ? `, rotated ${rotate} degrees` : ''}. Press space to move.`,
+    movedFrom: (page: number) => `Moved — originally page ${page}`,
+    rotateLeft: (page: number) => `Rotate page ${page} left`,
+    rotateRight: (page: number) => `Rotate page ${page} right`,
+  },
 };
 
 export type Ui = typeof en;
