@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { MoveHorizontal } from 'lucide-react';
 
+import { useUi } from '@/i18n/react';
+
 /**
  * Before/after slider. Drag anywhere on the image, or focus it and use the
  * arrow keys — the handle is a real range input underneath.
@@ -8,14 +10,17 @@ import { MoveHorizontal } from 'lucide-react';
 export default function ImageCompare({
   original,
   compressed,
-  leftLabel = 'Original',
-  rightLabel = 'Optimized',
+  leftLabel,
+  rightLabel,
 }: {
   original: string;
   compressed: string;
   leftLabel?: string;
   rightLabel?: string;
 }) {
+  const { compare } = useUi().common;
+  const left = leftLabel ?? compare.original;
+  const right = rightLabel ?? compare.optimized;
   const [position, setPosition] = useState(50);
   const [aspect, setAspect] = useState<number | null>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -43,13 +48,13 @@ export default function ImageCompare({
     >
       <img
         src={compressed}
-        alt={rightLabel}
+        alt={right}
         draggable={false}
         className="absolute inset-0 size-full object-contain"
       />
       <img
         src={original}
-        alt={leftLabel}
+        alt={left}
         draggable={false}
         onLoad={(event) =>
           setAspect(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight || null)
@@ -69,10 +74,10 @@ export default function ImageCompare({
       </div>
 
       <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-white uppercase backdrop-blur">
-        {leftLabel}
+        {left}
       </span>
       <span className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-md bg-primary px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-primary-foreground uppercase">
-        {rightLabel}
+        {right}
       </span>
 
       <input
@@ -82,7 +87,7 @@ export default function ImageCompare({
         step={1}
         value={Math.round(position)}
         onChange={(event) => setPosition(Number(event.target.value))}
-        aria-label={`Compare ${leftLabel.toLowerCase()} and ${rightLabel.toLowerCase()}`}
+        aria-label={compare.label(left, right)}
         className="peer absolute inset-0 size-full cursor-ew-resize opacity-0"
       />
       <span

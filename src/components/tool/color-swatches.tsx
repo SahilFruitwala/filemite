@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { Check } from 'lucide-react';
 
+import { useUi } from '@/i18n/react';
 import { cn } from '@/lib/utils';
 
 export const INK_COLORS = ['#111111', '#d92d20', '#f79009', '#17803d', '#1d4ed8', '#7c3aed', '#ffffff'];
@@ -19,6 +20,7 @@ export function ColorSwatches({
   colors?: string[];
 }) {
   const pickerId = useId();
+  const { customColour } = useUi().common;
   const custom = !colors.some((color) => color.toLowerCase() === value.toLowerCase());
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-1.5">
@@ -55,14 +57,14 @@ export function ColorSwatches({
           custom && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
         )}
         style={custom ? { backgroundColor: value } : undefined}
-        title="Custom colour"
+        title={customColour}
       >
         {!custom && '+'}
         <input
           id={pickerId}
           type="color"
           value={value}
-          aria-label="Custom colour"
+          aria-label={customColour}
           onChange={(event) => onChange(event.target.value)}
           className="absolute inset-0 size-full cursor-pointer opacity-0"
         />

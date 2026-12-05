@@ -587,7 +587,7 @@ export function CarouselTool() {
             items={photos}
             onReorder={edit}
             onRemove={(id) => edit(photos.filter((photo) => photo.id !== id))}
-            noun="Photo"
+            noun="photo"
           />
         </div>
       </DropTarget>

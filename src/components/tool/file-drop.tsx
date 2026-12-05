@@ -3,6 +3,7 @@ import { Plus, Upload } from 'lucide-react';
 
 import { Mite } from '@/components/shell/mite';
 import { Button } from '@/components/ui/button';
+import { useUi } from '@/i18n/react';
 import { takeHandoff } from '@/lib/handoff';
 import { cn } from '@/lib/utils';
 
@@ -80,6 +81,7 @@ export function FileDrop({
   hint: string;
   icon?: React.ComponentType<{ className?: string }>;
 }) {
+  const { common } = useUi();
   const inputRef = useRef<HTMLInputElement>(null);
   const { isDragging, handlers } = useFileDrop(onFiles);
 
@@ -121,7 +123,7 @@ export function FileDrop({
         />
       </div>
       <h2 className="relative font-display text-2xl font-semibold tracking-tight">
-        {isDragging ? 'Feed me! 🍪' : title}
+        {isDragging ? common.feedMe : title}
       </h2>
       <p className="relative mt-2 max-w-md text-sm leading-6 text-muted-foreground">
         {description}
@@ -130,7 +132,7 @@ export function FileDrop({
         {buttonLabel}
       </Button>
       <p className="relative mt-4 font-mono text-[11px] tracking-wide text-muted-foreground">
-        or drop {multiple ? 'files' : 'a file'} here · {hint}
+        {common.orDrop(multiple)} · {hint}
       </p>
       <HiddenInput inputRef={inputRef} accept={accept} multiple={multiple} onFiles={onFiles} />
     </div>
@@ -147,6 +149,7 @@ export function DropTarget({
   children: React.ReactNode;
   className?: string;
 }) {
+  const { common } = useUi();
   const { isDragging, handlers } = useFileDrop(onFiles);
   return (
     <div {...handlers} className={cn('relative', className)}>
@@ -154,7 +157,7 @@ export function DropTarget({
       {isDragging && (
         <div className="pointer-events-none absolute inset-0 z-20 flex animate-in fade-in zoom-in-95 items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-ink bg-primary-soft/90 font-display text-lg font-semibold backdrop-blur-sm">
           <Mite mood="hungry" className="size-14" />
-          Feed me more!
+          {common.feedMore}
         </div>
       )}
     </div>

@@ -11,6 +11,7 @@ import {
 import { Mite, MiteStage } from '@/components/shell/mite';
 import { Button } from '@/components/ui/button';
 import type { JobState } from '@/hooks/use-job';
+import { useUi } from '@/i18n/react';
 import { formatBytes } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -121,18 +122,6 @@ export function Message({
   );
 }
 
-const WORKING_LINES = [
-  'Chewing on your bytes…',
-  'Om nom nom nom…',
-  'Herding stray pixels…',
-  'Bribing the PDF gremlins…',
-  'Polishing every last byte…',
-  'Applying maximum squeeze…',
-  'Asking the bytes nicely…',
-  'Tiny mite, mighty bite…',
-  'Almost there, no peeking…',
-];
-
 /** One-shot burst of paper confetti from the centre of its parent. */
 export function Confetti({ pieces = 18 }: { pieces?: number }) {
   const [bits] = useState(() =>
@@ -174,12 +163,13 @@ export function Confetti({ pieces = 18 }: { pieces?: number }) {
 }
 
 function useWorkingLine() {
-  const [index, setIndex] = useState(() => Math.floor(Math.random() * WORKING_LINES.length));
+  const lines = useUi().common.workingLines;
+  const [index, setIndex] = useState(() => Math.floor(Math.random() * lines.length));
   useEffect(() => {
-    const timer = setInterval(() => setIndex((value) => (value + 1) % WORKING_LINES.length), 2400);
+    const timer = setInterval(() => setIndex((value) => (value + 1) % lines.length), 2400);
     return () => clearInterval(timer);
-  }, []);
-  return WORKING_LINES[index];
+  }, [lines.length]);
+  return lines[index % lines.length];
 }
 
 /** Compact "Mite is on it" line for inline spots like a file row. */
@@ -226,6 +216,7 @@ export function ActionPanel({
   onRun: () => void;
   children?: React.ReactNode;
 }) {
+  const { common } = useUi();
   const running = job.status === 'running';
   const progress = running ? job.progress : null;
 
@@ -244,7 +235,7 @@ export function ActionPanel({
                 />
               ))}
             </span>
-            {progress === null ? 'Working…' : `Working… ${Math.round(progress * 100)}%`}
+            {progress === null ? common.working : common.workingPct(Math.round(progress * 100))}
           </>
         ) : (
           label
@@ -274,6 +265,7 @@ export function FileRow({
   onDownload: () => void;
   icon?: React.ReactNode;
 }) {
+  const { common } = useUi();
   return (
     <div className="flex animate-in fade-in slide-in-from-bottom-1 items-center gap-3 rounded-lg border border-border bg-background p-2.5 duration-300">
       <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
@@ -283,33 +275,26 @@ export function FileRow({
         <p className="truncate text-sm font-medium">{name}</p>
         <p className="font-mono text-[11px] text-muted-foreground tabular">{detail}</p>
       </div>
-      <Button variant="ghost" size="icon-sm" aria-label={`Download ${name}`} onClick={onDownload}>
+      <Button variant="ghost" size="icon-sm" aria-label={common.downloadFile(name)} onClick={onDownload}>
         <Download />
       </Button>
     </div>
   );
 }
 
-const DONE_LINES = [
-  'Ta-da! Fresh out of the oven.',
-  'Done. The mite is very proud.',
-  'Nailed it. *chef’s kiss*',
-  'All done, crumbs swept up.',
-  'Ding! Your file is ready.',
-];
-
 function useDoneLine() {
-  const [line] = useState(() => DONE_LINES[Math.floor(Math.random() * DONE_LINES.length)]);
-  return line;
+  const lines = useUi().common.doneLines;
+  const [pick] = useState(() => Math.random());
+  return lines[Math.floor(pick * lines.length)];
 }
 
 export function ResultPanel({
   title,
   children,
   onDownload,
-  downloadLabel = 'Download',
+  downloadLabel,
   onStartOver,
-  startOverLabel = 'Start over',
+  startOverLabel,
 }: {
   title: string;
   children?: React.ReactNode;
@@ -318,6 +303,7 @@ export function ResultPanel({
   onStartOver: () => void;
   startOverLabel?: string;
 }) {
+  const { common } = useUi();
   const doneLine = useDoneLine();
   return (
     <Panel className="sticker animate-in fade-in zoom-in-95 duration-300">
@@ -335,12 +321,12 @@ export function ResultPanel({
       {onDownload && (
         <Button size="xl" block className="mt-5" onClick={onDownload}>
           <Download />
-          {downloadLabel}
+          {downloadLabel ?? common.download}
         </Button>
       )}
       <Button variant="ghost" block className="mt-2" onClick={onStartOver}>
         <RotateCcw />
-        {startOverLabel}
+        {startOverLabel ?? common.startOver}
       </Button>
     </Panel>
   );

@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo } from 'react';
 
 import { DEFAULT_LOCALE, localePath, type Locale } from './config';
 import { getMessages, localizeTool } from './index';
+import { getUi } from './ui';
 import type { Tool } from '@/lib/tools';
 
 const LocaleContext = createContext<Locale>(DEFAULT_LOCALE);
@@ -33,4 +34,9 @@ export function useLocalePath() {
 export function useLocalizedTool(tool: Tool): Tool {
   const locale = useLocale();
   return useMemo(() => localizeTool(tool, locale), [tool, locale]);
+}
+
+/** Strings inside the tool workspaces (buttons, labels, hints) for the active locale. */
+export function useUi() {
+  return getUi(useLocale());
 }

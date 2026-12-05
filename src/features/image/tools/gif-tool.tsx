@@ -178,7 +178,7 @@ export function GifTool() {
           items={frames}
           onReorder={edit}
           onRemove={(id) => edit(frames.filter((frame) => frame.id !== id))}
-          noun="Frame"
+          noun="frame"
         />
       </DropTarget>
     );

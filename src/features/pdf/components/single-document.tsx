@@ -11,7 +11,7 @@ import {
   type usePdfDocuments,
 } from "@/features/pdf/hooks/use-pdf-documents";
 import { formatBytes, plural } from "@/lib/format";
-import { useLocalizedTool } from '@/i18n/react';
+import { useLocalizedTool, useUi } from '@/i18n/react';
 import type { Tool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +31,7 @@ export function SingleDocumentWorkspace({
   children: (doc: PdfDocument & { pageCount: number }) => React.ReactNode;
 }) {
   const localizedTool = useLocalizedTool(tool);
+  const { common } = useUi();
   const doc = documents.documents[0];
 
   if (!doc) {
@@ -44,7 +45,7 @@ export function SingleDocumentWorkspace({
           onFiles={documents.add}
           title={localizedTool.emptyTitle}
           description={localizedTool.emptyDescription}
-          buttonLabel="Choose PDF"
+          buttonLabel={common.choosePdf}
         />
         {documents.notice && <Message tone="error">{documents.notice}</Message>}
       </div>
@@ -64,8 +65,8 @@ export function SingleDocumentWorkspace({
             {doc.pageCount !== undefined && ` · ${plural(doc.pageCount, "page")}`}
           </p>
         </div>
-        <AddFilesButton accept={PDF_ACCEPT} multiple={false} onFiles={documents.add} label="Replace" />
-        <Button variant="ghost" size="icon" aria-label="Remove file" onClick={documents.clear}>
+        <AddFilesButton accept={PDF_ACCEPT} multiple={false} onFiles={documents.add} label={common.replace} />
+        <Button variant="ghost" size="icon" aria-label={common.removeFile} onClick={documents.clear}>
           <X />
         </Button>
       </div>

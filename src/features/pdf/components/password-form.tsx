@@ -3,6 +3,7 @@ import { Lock } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useUi } from "@/i18n/react";
 
 export function PasswordForm({
   fileName,
@@ -17,6 +18,7 @@ export function PasswordForm({
   onSubmit: (password: string) => void;
   compact?: boolean;
 }) {
+  const { password: text } = useUi().common;
   const [password, setPassword] = useState("");
   const id = useId();
 
@@ -31,24 +33,24 @@ export function PasswordForm({
       {!compact && (
         <div className="flex items-center gap-2 text-sm font-medium">
           <Lock className="size-4" />
-          “{fileName}” is password-protected
+          {text.protected(fileName)}
         </div>
       )}
       <label className="sr-only" htmlFor={id}>
-        Password for {fileName}
+        {text.label(fileName)}
       </label>
       <div className={compact ? "flex flex-col gap-2" : "flex gap-2"}>
         <Input
           id={id}
           autoComplete="off"
           aria-invalid={!!error}
-          placeholder="Enter password"
+          placeholder={text.placeholder}
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
         <Button type="submit" size="lg" variant="ink" disabled={!password || busy}>
-          Unlock
+          {text.unlock}
         </Button>
       </div>
       {error ? (
@@ -56,7 +58,7 @@ export function PasswordForm({
       ) : (
         !compact && (
           <p className="text-xs text-muted-foreground">
-            The password stays on your device. The output won’t be password-protected.
+            {text.note}
           </p>
         )
       )}

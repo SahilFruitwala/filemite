@@ -18,12 +18,16 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, RotateCcw, RotateCw, X } from 'lucide-react';
 
+import { useUi } from '@/i18n/react';
+
 import { Button } from '@/components/ui/button';
 import { useObjectUrl } from '@/features/image/lib/files';
 import { formatBytes } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export type SortableImage = { id: string; file: File; turn?: 0 | 90 | 180 | 270 };
+
+type SortNoun = 'image' | 'frame' | 'photo' | 'page';
 
 /**
  * A grid of image cards the user can drag into order. Each card shows a
@@ -34,13 +38,13 @@ export function ImageSortGrid({
   onReorder,
   onRemove,
   onTurn,
-  noun = 'Image',
+  noun = 'image',
 }: {
   items: SortableImage[];
   onReorder: (items: SortableImage[]) => void;
   onRemove: (id: string) => void;
   onTurn?: (id: string, degrees: 90 | -90) => void;
-  noun?: string;
+  noun?: SortNoun;
 }) {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -85,7 +89,7 @@ function Card({
 }: {
   item: SortableImage;
   position: number;
-  noun: string;
+  noun: SortNoun;
   onRemove: () => void;
   onTurn?: (degrees: 90 | -90) => void;
 }) {
@@ -93,6 +97,7 @@ function Card({
     id: item.id,
   });
   const url = useObjectUrl(item.file);
+  const { sortGrid } = useUi().common;
 
   return (
     <li
@@ -106,7 +111,7 @@ function Card({
       <div
         {...attributes}
         {...listeners}
-        aria-label={`${noun} ${position}, ${item.file.name}. Press space to move.`}
+        aria-label={sortGrid.item(sortGrid.nouns[noun], position, item.file.name)}
         className="cursor-grab touch-manipulation outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset active:cursor-grabbing"
       >
         <div className="flex items-center gap-1.5 border-b border-border px-2 py-1.5">
@@ -140,7 +145,7 @@ function Card({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Rotate ${item.file.name} left`}
+                aria-label={sortGrid.rotateLeft(item.file.name)}
                 onClick={() => onTurn(-90)}
               >
                 <RotateCcw />
@@ -148,14 +153,14 @@ function Card({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Rotate ${item.file.name} right`}
+                aria-label={sortGrid.rotateRight(item.file.name)}
                 onClick={() => onTurn(90)}
               >
                 <RotateCw />
               </Button>
             </>
           )}
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${item.file.name}`} onClick={onRemove}>
+          <Button variant="ghost" size="icon-sm" aria-label={sortGrid.remove(item.file.name)} onClick={onRemove}>
             <X />
           </Button>
         </div>

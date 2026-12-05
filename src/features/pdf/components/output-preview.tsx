@@ -9,6 +9,7 @@ import {
   requestThumbnail,
 } from "@/features/pdf/lib/engine";
 import type { OutputFile } from "@/lib/download";
+import { useUi } from "@/i18n/react";
 import { cn } from "@/lib/utils";
 
 /** Wide enough to read body text on a full-width page. */
@@ -22,9 +23,9 @@ type Opened = { key: string; pageCount: number } | { key: string; error: string 
  */
 export function PdfOutputPreview({
   files,
-  title = "Preview of your PDF",
+  title,
   onEdit,
-  editLabel = "Back to editing",
+  editLabel,
 }: {
   /** One entry per output file; several get a picker. */
   files: OutputFile[];
@@ -32,6 +33,7 @@ export function PdfOutputPreview({
   onEdit?: () => void;
   editLabel?: string;
 }) {
+  const { preview } = useUi().common;
   const [fileIndex, setFileIndex] = useState(0);
   const [pageIndex, setPageIndex] = useState(0);
   const file = files[Math.min(fileIndex, files.length - 1)];
@@ -89,13 +91,13 @@ export function PdfOutputPreview({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-sm">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{title}</p>
+          <p className="text-sm font-medium">{title ?? preview.title}</p>
           <p className="truncate font-mono text-[11px] text-muted-foreground">{file.name}</p>
         </div>
         {onEdit && (
           <Button variant="outline" size="sm" onClick={onEdit}>
             <Pencil />
-            {editLabel}
+            {editLabel ?? preview.edit}
           </Button>
         )}
       </div>
@@ -132,13 +134,13 @@ export function PdfOutputPreview({
         ) : current?.url ? (
           <img
             src={current.url}
-            alt={`Page ${page + 1} of the result`}
+            alt={preview.pageOf(page + 1)}
             className="max-h-[75vh] max-w-full rounded-sm bg-white object-contain shadow-sm"
             draggable={false}
           />
         ) : current ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <FileWarning className="size-4" /> Couldn’t render this page.
+            <FileWarning className="size-4" /> {preview.failed}
           </p>
         ) : (
           <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="Rendering preview" />
@@ -150,19 +152,19 @@ export function PdfOutputPreview({
           <Button
             variant="outline"
             size="icon-sm"
-            aria-label="Previous page"
+            aria-label={preview.previous}
             disabled={page === 0}
             onClick={() => setPageIndex(page - 1)}
           >
             <ChevronLeft />
           </Button>
           <span className="font-mono text-xs text-muted-foreground tabular">
-            Page {page + 1} of {pageCount}
+            {page + 1} {preview.of(pageCount)}
           </span>
           <Button
             variant="outline"
             size="icon-sm"
-            aria-label="Next page"
+            aria-label={preview.next}
             disabled={page >= pageCount - 1}
             onClick={() => setPageIndex(page + 1)}
           >

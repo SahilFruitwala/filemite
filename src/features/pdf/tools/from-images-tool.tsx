@@ -160,7 +160,7 @@ export function FromImagesTool() {
               ),
             )
           }
-          noun="Page"
+          noun="page"
         />
       </DropTarget>
     );
