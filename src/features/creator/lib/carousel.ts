@@ -164,11 +164,13 @@ export function panoramaSource(
   stripHeight: number,
   focus: number,
 ): { sx: number; sy: number; sWidth: number; sHeight: number } {
-  const scale = Math.max(stripWidth / imageWidth, stripHeight / imageHeight);
-  const sWidth = stripWidth / scale;
-  const sHeight = stripHeight / scale;
-  const f = clamp(focus, 0, 1);
-  return { sx: (imageWidth - sWidth) * f, sy: (imageHeight - sHeight) * f, sWidth, sHeight };
+  const { sx, sy, sWidth, sHeight } = coverCrop(
+    imageWidth,
+    imageHeight,
+    { x: 0, y: 0, width: stripWidth, height: stripHeight },
+    { x: focus, y: focus },
+  );
+  return { sx, sy, sWidth, sHeight };
 }
 
 /** File names that keep the slides in posting order, e.g. carousel-01.jpg. */

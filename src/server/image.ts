@@ -191,17 +191,6 @@ export async function scrubImage(input: Buffer, format: ImageFormat): Promise<Bu
   return pipeline.toBuffer();
 }
 
-export async function getImageDimensions(
-  input: Buffer,
-): Promise<{ width?: number; height?: number; format?: string }> {
-  const meta = await load(input).metadata();
-  return {
-    width: meta.width,
-    height: meta.height,
-    format: meta.format,
-  };
-}
-
 export const FAVICON_SIZES = [16, 32, 48, 64, 128, 256] as const;
 export const APPLE_TOUCH_SIZE = 180;
 const ICO_SIZES = [16, 32, 48];
@@ -212,14 +201,17 @@ const ICO_SIZES = [16, 32, 48];
  */
 export async function generateFavicons(input: Buffer): Promise<Record<string, Uint8Array>> {
   // Normalise once (orientation, square canvas) so every size starts from the same source.
-  const base = await load(input, { animated: false })
+  // Kept as raw RGBA: re-encoding it as PNG only to decode it again for every size is wasted work.
+  const { data: base, info } = await load(input, { animated: false })
     .rotate()
     .resize({ width: 512, height: 512, fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .png()
-    .toBuffer();
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const fromBase = () =>
+    sharp(base, { raw: { width: info.width, height: info.height, channels: info.channels } });
 
-  const render = (size: number) =>
-    sharp(base).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
+  const render = (size: number) => fromBase().resize(size, size).png({ compressionLevel: 9 }).toBuffer();
 
   const pngs = await Promise.all(FAVICON_SIZES.map(render));
   const files: Record<string, Uint8Array> = {};
@@ -227,7 +219,7 @@ export async function generateFavicons(input: Buffer): Promise<Record<string, Ui
     files[`favicon-${size}x${size}.png`] = pngs[index];
   });
 
-  files['apple-touch-icon.png'] = await sharp(base)
+  files['apple-touch-icon.png'] = await fromBase()
     .resize(APPLE_TOUCH_SIZE, APPLE_TOUCH_SIZE)
     .flatten({ background: '#ffffff' })
     .png({ compressionLevel: 9 })

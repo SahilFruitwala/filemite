@@ -5,7 +5,6 @@ import {
   APPLE_TOUCH_SIZE,
   FAVICON_SIZES,
   generateFavicons,
-  getImageDimensions,
   ImageInputError,
   processImage,
   scrubImage,
@@ -166,16 +165,6 @@ describe('scrubImage', () => {
     const clean = await scrubImage(tagged, 'jpeg');
     expect((await sharp(clean).metadata()).exif).toBeUndefined();
     expect(clean.includes('secret-owner')).toBe(false);
-  });
-});
-
-describe('getImageDimensions', () => {
-  test('reports size and format', async () => {
-    expect(await getImageDimensions(await solid(12, 34, 'webp'))).toEqual({
-      width: 12,
-      height: 34,
-      format: 'webp',
-    });
   });
 });
 
