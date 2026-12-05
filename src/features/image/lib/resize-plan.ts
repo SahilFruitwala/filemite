@@ -40,7 +40,12 @@ export function planResize(
   if (width === undefined && height === undefined) {
     return scaled(maxWidth && sourceWidth > maxWidth ? maxWidth / sourceWidth : 1);
   }
-  // One side given: keep the shape, whatever the fit.
+  // One side given with 'fill': Sharp stretches that side and leaves the other at the source size.
+  if (fit === 'fill' && (width === undefined || height === undefined)) {
+    const out = { width: width ?? sourceWidth, height: height ?? sourceHeight };
+    return { ...out, source: whole, target: { x: 0, y: 0, ...out } };
+  }
+  // One side given otherwise: keep the shape.
   if (width === undefined) return scaled(height! / sourceHeight);
   if (height === undefined) return scaled(width / sourceWidth);
 

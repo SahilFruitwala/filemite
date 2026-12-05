@@ -30,15 +30,36 @@ function split(start: number, length: number, parts: number, gap: number): [numb
   return result;
 }
 
+/** The largest gap that still leaves each of `parts` pieces of `length` at least one pixel. */
+function roomForGap(length: number, parts: number) {
+  return Math.floor((length - parts) / (parts + 1));
+}
+
+/**
+ * Cells for `count` photos on a `width`×`height` canvas, `gap` pixels apart and
+ * from the edges. A gap too large for the layout is reduced so that every cell
+ * keeps at least one pixel each way (many photos with wide spacing would
+ * otherwise get zero or negative sizes).
+ */
 export function collageCells(
   layout: CollageLayout,
   count: number,
   width: number,
   height: number,
-  gap: number,
+  requestedGap: number,
   columns?: number,
 ): Cell[] {
   if (count < 1) return [];
+  const cols = Math.min(count, Math.max(1, columns ?? defaultColumns(count, width / height)));
+  const [across, down] =
+    layout === 'row'
+      ? [count, 1]
+      : layout === 'column'
+        ? [1, count]
+        : layout === 'feature' && count > 1
+          ? [2, count - 1]
+          : [cols, Math.ceil(count / cols)];
+  const gap = Math.max(0, Math.min(requestedGap, roomForGap(width, across), roomForGap(height, down)));
   const inner = { x: gap, y: gap, width: width - gap * 2, height: height - gap * 2 };
 
   if (layout === 'row' || layout === 'column') {
@@ -63,7 +84,6 @@ export function collageCells(
   }
 
   // Grid: the last row stretches to fill the width, so there are no holes.
-  const cols = Math.min(count, Math.max(1, columns ?? defaultColumns(count, width / height)));
   const rowCount = Math.ceil(count / cols);
   const rowSlots = split(inner.y, inner.height, rowCount, gap);
   const cells: Cell[] = [];

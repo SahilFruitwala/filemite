@@ -42,13 +42,16 @@ export function processingError(error: unknown, label: string): Response {
   return jsonError(`${label} failed. Please try again.`, 500);
 }
 
-/** Parses an optional positive integer form field, clamped to `max`. */
+/**
+ * Parses an optional whole-number form field: undefined when absent or empty,
+ * null when it isn't plain digits (no signs, spaces, hex or exponents) or is over `max`.
+ */
 export function intField(form: FormData, name: string, max: number): number | undefined | null {
   const raw = form.get(name);
   if (raw === null || raw === '') return undefined;
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return null;
   const value = Number(raw);
-  if (!Number.isInteger(value) || value < 0 || value > max) return null;
-  return value;
+  return value <= max ? value : null;
 }
 
 export function binaryResponse(data: Uint8Array, contentType: string, filename: string) {

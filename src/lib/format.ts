@@ -1,6 +1,7 @@
 export function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  // Sizes that would round up to "1024.0 KB" are shown as "1 MB" instead.
+  if (bytes < 1024 * 1024 - 51) return `${(bytes / 1024).toFixed(1)} KB`;
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(mb < 10 ? 2 : 1).replace(/\.0+$/, '')} MB`;
 }

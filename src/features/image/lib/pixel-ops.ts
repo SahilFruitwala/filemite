@@ -66,47 +66,98 @@ export function pixelate(image: Pixels, rect: Rect, blockSize: number) {
 /**
  * Blurs the rectangle with three box-blur passes (a close match for a Gaussian).
  * Samples never leave the rectangle, so nothing outside it bleeds in.
+ *
+ * Each pass is a sliding-window mean with edge samples clamped to the
+ * rectangle. Sums are whole numbers, so a lookup table turns a window sum into
+ * its rounded mean without dividing. Column passes keep one running sum per
+ * column and walk the region a row at a time, so memory is always read in order.
  */
 export function boxBlur(image: Pixels, rect: Rect, radius: number) {
   const r = Math.max(0, Math.round(radius));
-  if (r === 0 || rect.width === 0 || rect.height === 0) return;
+  const { width: w, height: h } = rect;
+  if (r === 0 || w === 0 || h === 0) return;
 
   const { data, width } = image;
-  // Work on a copy of just the region, as floats-in-bytes: one line at a time keeps memory small.
-  const length = Math.max(rect.width, rect.height);
-  const line = new Float32Array(length * 4);
-  const out = new Float32Array(length * 4);
+  const diameter = 2 * r + 1;
+  // mean[sum] is the window's mean, rounded as the original float pipeline rounded it.
+  const mean = new Uint8Array(255 * diameter + 1);
+  for (let sum = 0; sum < mean.length; sum++) mean[sum] = Math.round(Math.fround(sum / diameter));
 
-  const pass = (count: number, read: (index: number) => number, write: (index: number) => number) => {
-    for (let i = 0; i < count; i++) {
-      const o = read(i);
-      for (let c = 0; c < 4; c++) line[i * 4 + c] = data[o + c];
-    }
-    // Sliding window with edge samples clamped to the line.
-    for (let c = 0; c < 4; c++) {
-      let sum = 0;
-      for (let k = -r; k <= r; k++) sum += line[Math.min(count - 1, Math.max(0, k)) * 4 + c];
-      for (let i = 0; i < count; i++) {
-        out[i * 4 + c] = sum / (2 * r + 1);
-        const leaving = Math.max(0, i - r);
-        const entering = Math.min(count - 1, i + r + 1);
-        sum += line[entering * 4 + c] - line[leaving * 4 + c];
-      }
-    }
-    for (let i = 0; i < count; i++) {
-      const o = write(i);
-      for (let c = 0; c < 4; c++) data[o + c] = Math.round(out[i * 4 + c]);
-    }
-  };
+  const stride = w * 4;
+  const a = new Uint8Array(stride * h);
+  const b = new Uint8Array(stride * h);
+  for (let y = 0; y < h; y++) {
+    const from = ((rect.y + y) * width + rect.x) * 4;
+    a.set(data.subarray(from, from + stride), y * stride);
+  }
+  const sums = new Int32Array(stride);
 
   for (let round = 0; round < 3; round++) {
-    for (let y = rect.y; y < rect.y + rect.height; y++) {
-      const row = (y * width + rect.x) * 4;
-      pass(rect.width, (i) => row + i * 4, (i) => row + i * 4);
+    blurRows(a, b, w, h, r, mean);
+    blurColumns(b, a, w, h, r, mean, sums);
+  }
+
+  for (let y = 0; y < h; y++) {
+    data.set(a.subarray(y * stride, (y + 1) * stride), ((rect.y + y) * width + rect.x) * 4);
+  }
+}
+
+/** One horizontal box pass from `src` into `dst` (both `w`×`h` RGBA, tightly packed). */
+function blurRows(src: Uint8Array, dst: Uint8Array, w: number, h: number, r: number, mean: Uint8Array) {
+  const last = w - 1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w * 4;
+    let s0 = 0;
+    let s1 = 0;
+    let s2 = 0;
+    let s3 = 0;
+    for (let k = -r; k <= r; k++) {
+      const j = row + (k < 0 ? 0 : k > last ? last : k) * 4;
+      s0 += src[j];
+      s1 += src[j + 1];
+      s2 += src[j + 2];
+      s3 += src[j + 3];
     }
-    for (let x = rect.x; x < rect.x + rect.width; x++) {
-      const column = (rect.y * width + x) * 4;
-      pass(rect.height, (i) => column + i * width * 4, (i) => column + i * width * 4);
+    for (let x = 0; x < w; x++) {
+      const o = row + x * 4;
+      dst[o] = mean[s0];
+      dst[o + 1] = mean[s1];
+      dst[o + 2] = mean[s2];
+      dst[o + 3] = mean[s3];
+      const out = row + (x < r ? 0 : x - r) * 4;
+      const inn = row + (x + r + 1 > last ? last : x + r + 1) * 4;
+      s0 += src[inn] - src[out];
+      s1 += src[inn + 1] - src[out + 1];
+      s2 += src[inn + 2] - src[out + 2];
+      s3 += src[inn + 3] - src[out + 3];
+    }
+  }
+}
+
+/** One vertical box pass from `src` into `dst`, using `sums` (length w×4) as scratch. */
+function blurColumns(
+  src: Uint8Array,
+  dst: Uint8Array,
+  w: number,
+  h: number,
+  r: number,
+  mean: Uint8Array,
+  sums: Int32Array,
+) {
+  const stride = w * 4;
+  const last = h - 1;
+  sums.fill(0);
+  for (let k = -r; k <= r; k++) {
+    const row = (k < 0 ? 0 : k > last ? last : k) * stride;
+    for (let i = 0; i < stride; i++) sums[i] += src[row + i];
+  }
+  for (let y = 0; y < h; y++) {
+    const row = y * stride;
+    const out = (y < r ? 0 : y - r) * stride;
+    const inn = (y + r + 1 > last ? last : y + r + 1) * stride;
+    for (let i = 0; i < stride; i++) {
+      dst[row + i] = mean[sums[i]];
+      sums[i] += src[inn + i] - src[out + i];
     }
   }
 }

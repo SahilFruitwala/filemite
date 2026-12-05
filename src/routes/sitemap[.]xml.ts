@@ -4,7 +4,8 @@ import { alternatives } from '@/lib/alternatives';
 import { posts } from '@/lib/blog';
 import { tools } from '@/lib/tools';
 
-const routes: { path: string; changefreq: string; priority: string }[] = [
+/** Every page in the sitemap; exported so tests can check each one is a real route. */
+export const sitemapRoutes: { path: string; changefreq: string; priority: string }[] = [
   { path: '', changefreq: 'weekly', priority: '1.0' },
   ...tools.map((tool) => ({ path: tool.href, changefreq: 'weekly', priority: '0.9' })),
   { path: '/about', changefreq: 'monthly', priority: '0.4' },
@@ -21,7 +22,7 @@ export const Route = createFileRoute('/sitemap.xml')({
   server: {
     handlers: {
       GET: () => {
-        const urls = routes
+        const urls = sitemapRoutes
           .map(
             ({ path, changefreq, priority }) => `  <url>
     <loc>${SITE_URL}${path}</loc>

@@ -64,10 +64,14 @@ export function arrangeAcrossSeams(
   const wanted = photos.map(({ aspect }, i) => height * (count > 1 && i % 2 ? 0.56 : 0.66) * aspect);
   // Split the space between neighbours in proportion to how wide each wants to be,
   // so a wide photo isn't held to the size of a narrow neighbour.
+  // Each boundary also stays a little way from both anchors, so a very wide photo
+  // can't squeeze a narrow neighbour off its cut.
   const bounds = [0];
   for (let i = 0; i < count - 1; i++) {
+    const distance = centers[i + 1] - centers[i];
     const share = wanted[i] / (wanted[i] + wanted[i + 1]);
-    bounds.push(centers[i] + (centers[i + 1] - centers[i]) * share);
+    const keep = Math.min(ANCHOR_ROOM, distance / 4);
+    bounds.push(clamp(centers[i] + distance * share, centers[i] + keep, centers[i + 1] - keep));
   }
   bounds.push(total);
   return photos.map(({ id, aspect }, i) => {
@@ -88,6 +92,12 @@ export function arrangeAcrossSeams(
     };
   });
 }
+
+/**
+ * Least room kept on each side of a photo's anchor within its share. It is more
+ * than the padding (at most 30), so the anchor always ends up inside the photo.
+ */
+const ANCHOR_ROOM = 40;
 
 /** `count` indexes spread evenly over 0…length-1, ends included. */
 function spread(count: number, length: number): number[] {
@@ -164,11 +174,13 @@ export function panoramaSource(
   stripHeight: number,
   focus: number,
 ): { sx: number; sy: number; sWidth: number; sHeight: number } {
-  const scale = Math.max(stripWidth / imageWidth, stripHeight / imageHeight);
-  const sWidth = stripWidth / scale;
-  const sHeight = stripHeight / scale;
-  const f = clamp(focus, 0, 1);
-  return { sx: (imageWidth - sWidth) * f, sy: (imageHeight - sHeight) * f, sWidth, sHeight };
+  const { sx, sy, sWidth, sHeight } = coverCrop(
+    imageWidth,
+    imageHeight,
+    { x: 0, y: 0, width: stripWidth, height: stripHeight },
+    { x: focus, y: focus },
+  );
+  return { sx, sy, sWidth, sHeight };
 }
 
 /** File names that keep the slides in posting order, e.g. carousel-01.jpg. */
@@ -273,6 +285,18 @@ export function panFocus(
     x: spareX > 0.5 ? clamp(focus.x - dx / scale / spareX, 0, 1) : 0.5,
     y: spareY > 0.5 ? clamp(focus.y - dy / scale / spareY, 0, 1) : 0.5,
   };
+}
+
+/**
+ * Corner radius in strip pixels for a photo drawn in `rect`, from the
+ * "Rounded corners" setting (a percentage of the slide width). Side by side
+ * passes its `gap`: corners are only offered there with spacing between photos,
+ * so at 0 spacing photos stay square whatever radius was set before. Never more
+ * than half the shorter side, which would make the clip path invalid.
+ */
+export function cornerRadius(radiusPercent: number, rect: { width: number; height: number }, gap?: number): number {
+  if (gap !== undefined && gap <= 0) return 0;
+  return Math.max(0, Math.min((radiusPercent / 100) * SLIDE_WIDTH, rect.width / 2, rect.height / 2));
 }
 
 /** Enlargement past which a photo starts to look soft on Instagram. */

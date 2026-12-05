@@ -13,6 +13,7 @@ import {
   CENTER,
   SOFT_SCALE,
   arrangeAcrossSeams,
+  cornerRadius,
   coverCrop,
   hitTest,
   panFocus,
@@ -144,18 +145,15 @@ export function CarouselTool() {
         context.drawImage(panorama, source.sx, source.sy, source.sWidth, source.sHeight, 0, 0, stripWidth, height);
       }
     } else if (mode === 'row') {
-      // Corners are only offered (and only make sense) with spacing between photos.
-      const corner = gap > 0 ? (radius / 100) * SLIDE_WIDTH : 0;
       rowItems.forEach(({ image, cell, crop: source }) => {
         context.save();
         context.beginPath();
-        context.roundRect(cell.x, cell.y, cell.width, cell.height, Math.min(corner, cell.width / 2, cell.height / 2));
+        context.roundRect(cell.x, cell.y, cell.width, cell.height, cornerRadius(radius, cell, gap));
         context.clip();
         context.drawImage(image, source.sx, source.sy, source.sWidth, source.sHeight, cell.x, cell.y, cell.width, cell.height);
         context.restore();
       });
     } else {
-      const corner = (radius / 100) * SLIDE_WIDTH;
       for (const placement of placements) {
         const image = images.get(placement.id);
         const aspect = aspects.get(placement.id);
@@ -163,7 +161,7 @@ export function CarouselTool() {
         const rect = placementRect(placement, aspect);
         context.save();
         context.beginPath();
-        context.roundRect(rect.x, rect.y, rect.width, rect.height, Math.min(corner, rect.width / 2, rect.height / 2));
+        context.roundRect(rect.x, rect.y, rect.width, rect.height, cornerRadius(radius, rect));
         context.clip();
         context.drawImage(image, rect.x, rect.y, rect.width, rect.height);
         context.restore();
