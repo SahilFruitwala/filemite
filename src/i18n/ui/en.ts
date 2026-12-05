@@ -177,6 +177,32 @@ export const en = {
     browserNote: 'Images are converted on your device and never uploaded.',
     serverNote: (perHour: number) => `Images are processed in memory and never stored. Up to ${perHour} images an hour.`,
   },
+  pdf: {
+    choosePdfs: 'Choose PDFs',
+    addPdfs: 'Add PDFs',
+    fileCount: (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`,
+    pageCount: (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`,
+    options: 'Options',
+    opening: 'Opening files…',
+    unlockFirst: 'Unlock password-protected files first.',
+    removeBroken: 'Remove files that couldn’t be opened.',
+    passwordRequired: 'Password required',
+    firstPageOf: (name: string) => `First page of ${name}`,
+  },
+  merge: {
+    addOneMore: 'Add at least one more PDF.',
+    addTwo: 'Add two or more PDFs.',
+    sortByName: 'Sort by name',
+    dragCards: 'Drag cards',
+    pressHold: 'Press and hold a card, then drag it',
+    orderNote: 'to change the order — files are combined left to right, top to bottom.',
+    merged: 'Merged!',
+    bookmarkLabel: 'Bookmark each file',
+    bookmarkDescription: 'Adds a bookmark per file and keeps each file’s own bookmarks.',
+    mergeN: (n: number) => `Merge ${n} PDFs`,
+    merge: 'Merge PDFs',
+    cardLabel: (name: string, position: number) => `${name}, position ${position}. Press space to move.`,
+  },
 };
 
 export type Ui = typeof en;

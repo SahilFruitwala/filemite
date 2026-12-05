@@ -43,9 +43,9 @@ import {
   type PdfDocument,
 } from "@/features/pdf/hooks/use-pdf-documents";
 import { downloadFile, type OutputFile } from "@/lib/download";
-import { formatBytes, plural } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 import { mergeFiles } from "@/features/pdf/lib/engine";
-import { useLocalizedTool } from '@/i18n/react';
+import { useLocalizedTool, useUi } from '@/i18n/react';
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +55,7 @@ type MergeResult = OutputFile & { pageCount: number };
 
 export function MergeTool() {
   const localizedTool = useLocalizedTool(tool);
+  const { merge: t, pdf, compress: { clear } } = useUi();
   const documents = usePdfDocuments({ multiple: true });
   const { documents: docs, setDocuments } = documents;
   const [bookmarks, setBookmarks] = useState(true);
@@ -88,10 +89,10 @@ export function MergeTool() {
   });
 
   const disabledReason = (() => {
-    if (docs.length < 2) return docs.length ? "Add at least one more PDF." : "Add two or more PDFs.";
-    if (docs.some((doc) => doc.status === "opening")) return "Opening files…";
-    if (docs.some((doc) => doc.status === "locked")) return "Unlock password-protected files first.";
-    if (docs.some((doc) => doc.status === "error")) return "Remove files that couldn’t be opened.";
+    if (docs.length < 2) return docs.length ? t.addOneMore : t.addTwo;
+    if (docs.some((doc) => doc.status === "opening")) return pdf.opening;
+    if (docs.some((doc) => doc.status === "locked")) return pdf.unlockFirst;
+    if (docs.some((doc) => doc.status === "error")) return pdf.removeBroken;
     return null;
   })();
 
@@ -116,7 +117,7 @@ export function MergeTool() {
           onFiles={add}
           title={localizedTool.emptyTitle}
           description={localizedTool.emptyDescription}
-          buttonLabel="Choose PDFs"
+          buttonLabel={pdf.choosePdfs}
           hint={PDF_HINT_MULTIPLE}
           icon={FileUp}
         />
@@ -126,7 +127,7 @@ export function MergeTool() {
       <DropTarget onFiles={add} className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-auto text-sm font-medium">
-            {plural(docs.length, "file")} · {plural(totalPages, "page")}
+            {pdf.fileCount(docs.length)} · {pdf.pageCount(totalPages)}
             <span className="ml-2 font-mono text-xs text-muted-foreground">
               {docs.length}/{MAX_FILES}
             </span>
@@ -142,23 +143,23 @@ export function MergeTool() {
             )}
           >
             <ArrowDownAZ />
-            Sort by name
+            {t.sortByName}
           </Button>
           <Button variant="ghost" onClick={withReset(documents.clear)}>
             <Trash2 />
-            Clear
+            {clear}
           </Button>
           {docs.length < MAX_FILES && (
-            <AddFilesButton accept={PDF_ACCEPT} multiple onFiles={add} label="Add PDFs" />
+            <AddFilesButton accept={PDF_ACCEPT} multiple onFiles={add} label={pdf.addPdfs} />
           )}
         </div>
 
         {documents.notice && <Message tone="error">{documents.notice}</Message>}
 
         <p className="text-xs text-muted-foreground">
-          <span className="[@media(hover:none)]:hidden">Drag cards</span>
-          <span className="hidden [@media(hover:none)]:inline">Press and hold a card, then drag it</span>{" "}
-          to change the order — files are combined left to right, top to bottom.
+          <span className="[@media(hover:none)]:hidden">{t.dragCards}</span>
+          <span className="hidden [@media(hover:none)]:inline">{t.pressHold}</span>{" "}
+          {t.orderNote}
         </p>
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -183,7 +184,7 @@ export function MergeTool() {
     <>
       {job.state.status === "done" ? (
         <ResultPanel
-          title="Merged!"
+          title={t.merged}
           onDownload={() => job.state.status === "done" && downloadFile(job.state.result)}
           onStartOver={() => {
             job.reset();
@@ -198,16 +199,16 @@ export function MergeTool() {
         </ResultPanel>
       ) : (
         <>
-          <Panel title="Options">
+          <Panel title={pdf.options}>
             <Checkbox
               checked={bookmarks}
               onChange={withReset(setBookmarks)}
-              label="Bookmark each file"
-              description="Adds a bookmark per file and keeps each file’s own bookmarks."
+              label={t.bookmarkLabel}
+              description={t.bookmarkDescription}
             />
           </Panel>
           <ActionPanel
-            label={docs.length >= 2 ? `Merge ${plural(docs.length, "PDF")}` : "Merge PDFs"}
+            label={docs.length >= 2 ? t.mergeN(docs.length) : t.merge}
             disabledReason={disabledReason}
             job={job.state}
             onRun={run}
@@ -231,6 +232,7 @@ function MergeCard({
   onRemove: () => void;
   onUnlock: (password: string) => void;
 }) {
+  const { merge: t, pdf, common } = useUi();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: doc.id,
   });
@@ -247,7 +249,7 @@ function MergeCard({
       <div
         {...attributes}
         {...listeners}
-        aria-label={`${doc.file.name}, position ${position}. Press space to move.`}
+        aria-label={t.cardLabel(doc.file.name, position)}
         className="cursor-grab touch-manipulation outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset active:cursor-grabbing"
       >
         <div className="flex items-center gap-1.5 border-b border-border px-2 py-1.5">
@@ -257,11 +259,11 @@ function MergeCard({
           </span>
         </div>
         {doc.status === "ready" ? (
-          <PageThumbnail docId={doc.id} pageIndex={0} alt={`First page of ${doc.file.name}`} />
+          <PageThumbnail docId={doc.id} pageIndex={0} alt={pdf.firstPageOf(doc.file.name)} />
         ) : (
           <div className="flex aspect-[3/4] items-center justify-center bg-muted p-3 text-center text-xs text-muted-foreground">
             {doc.status === "opening" && <Loader2 className="size-5 animate-spin" />}
-            {doc.status === "locked" && "Password required"}
+            {doc.status === "locked" && pdf.passwordRequired}
             {doc.status === "error" && <span className="text-danger">{doc.error}</span>}
           </div>
         )}
@@ -273,11 +275,11 @@ function MergeCard({
             {doc.file.name}
           </p>
           <p className="font-mono text-[11px] text-muted-foreground tabular">
-            {doc.pageCount !== undefined ? `${plural(doc.pageCount, "page")} · ` : ""}
+            {doc.pageCount !== undefined ? `${pdf.pageCount(doc.pageCount)} · ` : ""}
             {formatBytes(doc.file.size)}
           </p>
         </div>
-        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${doc.file.name}`} onClick={onRemove}>
+        <Button variant="ghost" size="icon-sm" aria-label={`${common.removeFile}: ${doc.file.name}`} onClick={onRemove}>
           <X />
         </Button>
       </div>
