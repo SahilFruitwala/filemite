@@ -28,9 +28,8 @@ import {
 import { imageForPdf } from "@/features/pdf/lib/image-input";
 import { useJob } from "@/hooks/use-job";
 import { downloadFile, type OutputFile } from "@/lib/download";
-import { plural } from "@/lib/format";
 import { MAX_BROWSER_IMAGE_BYTES } from "@/lib/limits";
-import { useLocalizedTool } from '@/i18n/react';
+import { useLocalizedTool, useUi } from "@/i18n/react";
 import { getTool } from "@/lib/tools";
 
 const tool = getTool("pdf-from-images");
@@ -39,6 +38,7 @@ const MAX_IMAGES = 50;
 
 export function FromImagesTool() {
   const localizedTool = useLocalizedTool(tool);
+  const { fromImages: t, compress: c, merge: m } = useUi();
   const [images, setImages] = useState<SortableImage[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [options, setOptions] = useState<ImagePageOptions>(DEFAULT_IMAGE_PAGE_OPTIONS);
@@ -48,10 +48,10 @@ export function FromImagesTool() {
     const { accepted, notice: problem } = partitionImages(files, "browser");
     const problems = problem ? [problem] : [];
     const big = accepted.filter((file) => file.size > MAX_BROWSER_IMAGE_BYTES);
-    if (big.length) problems.push(`${plural(big.length, "image")} over 100 MB skipped.`);
+    if (big.length) problems.push(t.tooBig(big.length));
     const usable = accepted.filter((file) => file.size <= MAX_BROWSER_IMAGE_BYTES);
     const room = Math.max(0, MAX_IMAGES - images.length);
-    if (usable.length > room) problems.push(`Up to ${MAX_IMAGES} images — ${plural(usable.length - room, "image")} skipped.`);
+    if (usable.length > room) problems.push(t.tooMany(MAX_IMAGES, usable.length - room));
     setNotice(problems.length ? problems.join(" ") : null);
     if (!usable.length || !room) return;
     job.reset();
@@ -98,8 +98,8 @@ export function FromImagesTool() {
           onFiles={add}
           title={localizedTool.emptyTitle}
           description={localizedTool.emptyDescription}
-          buttonLabel="Choose images"
-          hint={`${BROWSER_IMAGE_HINT} · up to ${MAX_IMAGES}`}
+          buttonLabel={c.chooseImages}
+          hint={t.dropHint(BROWSER_IMAGE_HINT, MAX_IMAGES)}
           icon={ImageUp}
         />
         {notice && <Message tone="error">{notice}</Message>}
@@ -108,7 +108,7 @@ export function FromImagesTool() {
       <DropTarget onFiles={add} className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-auto text-sm font-medium">
-            {plural(images.length, "image")}
+            {c.imageCount(images.length)}
             <span className="ml-2 font-mono text-xs text-muted-foreground">
               {images.length}/{MAX_IMAGES}
             </span>
@@ -124,7 +124,7 @@ export function FromImagesTool() {
             }
           >
             <ArrowDownAZ />
-            Sort by name
+            {m.sortByName}
           </Button>
           <Button
             variant="ghost"
@@ -135,17 +135,16 @@ export function FromImagesTool() {
             }}
           >
             <Trash2 />
-            Clear
+            {c.clear}
           </Button>
           {images.length < MAX_IMAGES && (
-            <AddFilesButton accept={BROWSER_IMAGE_TYPES} multiple onFiles={add} label="Add images" />
+            <AddFilesButton accept={BROWSER_IMAGE_TYPES} multiple onFiles={add} label={c.addImages} />
           )}
         </div>
         {notice && <Message tone="error">{notice}</Message>}
         <p className="text-xs text-muted-foreground">
-          <span className="[@media(hover:none)]:hidden">Drag cards</span>
-          <span className="hidden [@media(hover:none)]:inline">Press and hold a card, then drag it</span> to set
-          the page order — one image per page.
+          <span className="[@media(hover:none)]:hidden">{m.dragCards}</span>
+          <span className="hidden [@media(hover:none)]:inline">{m.pressHold}</span> {t.sortNote}
         </p>
         <ImageSortGrid
           items={images}
@@ -169,7 +168,7 @@ export function FromImagesTool() {
 
   const sidebar = result ? (
     <ResultPanel
-      title="Your PDF is ready"
+      title={t.ready}
       onDownload={() => downloadFile(result)}
       onStartOver={() => {
         job.reset();
@@ -180,57 +179,56 @@ export function FromImagesTool() {
     </ResultPanel>
   ) : (
     <>
-      <Panel title="Page setup">
+      <Panel title={t.pageSetup}>
         <div className="space-y-4">
-          <Field label="Page size">
+          <Field label={t.pageSize}>
             <Segmented<PageSizeChoice>
-              label="Page size"
+              label={t.pageSize}
               value={options.pageSize}
               onChange={(pageSize) => change({ pageSize })}
               options={[
-                { value: "fit", label: "Fit image", title: "Each page is as big as its image" },
+                { value: "fit", label: t.fit, title: t.fitTitle },
                 { value: "a4", label: "A4" },
-                { value: "letter", label: "Letter" },
+                { value: "letter", label: t.letter },
               ]}
             />
           </Field>
           {options.pageSize !== "fit" && (
-            <Field label="Orientation">
+            <Field label={t.orientation}>
               <Segmented<OrientationChoice>
-                label="Orientation"
+                label={t.orientation}
                 value={options.orientation}
                 onChange={(orientation) => change({ orientation })}
                 options={[
-                  { value: "auto", label: "Auto", title: "Turn each page to suit its image" },
-                  { value: "portrait", label: "Portrait" },
-                  { value: "landscape", label: "Landscape" },
+                  { value: "auto", label: t.auto, title: t.autoTitle },
+                  { value: "portrait", label: t.portrait },
+                  { value: "landscape", label: t.landscape },
                 ]}
               />
             </Field>
           )}
-          <Field label="Margin">
+          <Field label={t.margin}>
             <Segmented<MarginChoice>
-              label="Margin"
+              label={t.margin}
               value={options.margin}
               onChange={(margin) => change({ margin })}
               options={[
-                { value: "none", label: "None" },
-                { value: "small", label: "Small" },
-                { value: "large", label: "Large" },
+                { value: "none", label: t.none },
+                { value: "small", label: t.small },
+                { value: "large", label: t.large },
               ]}
             />
           </Field>
         </div>
       </Panel>
       <ActionPanel
-        label={images.length ? `Create PDF from ${plural(images.length, "image")}` : "Create PDF"}
-        disabledReason={images.length ? null : "Add one or more images."}
+        label={images.length ? t.createN(images.length) : t.create}
+        disabledReason={images.length ? null : t.addSome}
         job={job.state}
         onRun={() => void run()}
       />
       <p className="px-1 text-xs leading-5 text-muted-foreground">
-        PNG and JPEG photos go in untouched, so there’s no quality loss. Rotated images and other
-        formats are converted first.
+        {t.note}
       </p>
     </>
   );

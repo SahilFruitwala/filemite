@@ -22,7 +22,8 @@ import { getPageSize, renderPagesAsImages } from "@/features/pdf/lib/engine";
 import { formatRanges, parseRanges } from "@/features/pdf/lib/page-ranges";
 import { useJob } from "@/hooks/use-job";
 import { downloadBlob, downloadZip } from "@/lib/download";
-import { baseName, formatBytes, plural } from "@/lib/format";
+import { baseName, formatBytes } from "@/lib/format";
+import { useUi } from "@/i18n/react";
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -30,11 +31,7 @@ const tool = getTool("pdf-to-images");
 
 type Format = "png" | "jpeg";
 
-const RESOLUTIONS = [
-  { value: 72, label: "72", note: "Screen · small files" },
-  { value: 150, label: "150", note: "Good for most uses" },
-  { value: 300, label: "300", note: "Print quality" },
-] as const;
+const RESOLUTIONS = [72, 150, 300] as const;
 
 /** All the rendered images are held in memory at once, so keep a ceiling on their total size. */
 const MAX_TOTAL_PIXELS = 700_000_000;
@@ -42,6 +39,7 @@ const MAX_TOTAL_PIXELS = 700_000_000;
 type Result = { files: { name: string; bytes: Uint8Array }[]; format: Format; zipName: string };
 
 export function ToImagesTool() {
+  const { toImages: t, extract } = useUi();
   const documents = usePdfDocuments({ multiple: false });
   const job = useJob<Result>('pdf_to_images');
   const [format, setFormat] = useState<Format>("png");
@@ -141,11 +139,11 @@ export function ToImagesTool() {
   };
 
   const disabledReason = !pageCount
-    ? "Add a PDF first."
+    ? t.addPdf
     : rangeError
-      ? "Fix the page range first."
+      ? t.fixRange
       : tooBig
-        ? "Too many pages at this resolution. Pick fewer pages or lower the resolution."
+        ? t.tooMany
         : null;
 
   const run = () => {
@@ -189,13 +187,13 @@ export function ToImagesTool() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <p className="mr-auto text-sm font-medium">
-              {selected.size ? `${selected.size} of ${opened.pageCount} selected` : `All ${opened.pageCount} pages`}
+              {selected.size ? t.selectedOf(selected.size, opened.pageCount) : t.allPagesCount(opened.pageCount)}
               <span className="ml-2 hidden text-xs font-normal text-muted-foreground sm:inline">
-                Click pages to choose which to export
+                {t.clickToChoose}
               </span>
             </p>
             <Button variant="outline" size="sm" disabled={!selected.size} onClick={() => applySelection(new Set())}>
-              All pages
+              {t.allPages}
             </Button>
           </div>
           <PageGrid>
@@ -208,7 +206,7 @@ export function ToImagesTool() {
                   key={page}
                   type="button"
                   aria-pressed={isSelected}
-                  aria-label={`Page ${page}`}
+                  aria-label={extract.pageLabel(page)}
                   onClick={(event) => onPageClick(page, event)}
                   className={cn(
                     "group relative select-none overflow-hidden rounded-lg border bg-card text-left shadow-xs transition-[border-color,box-shadow,transform] outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
@@ -252,53 +250,53 @@ export function ToImagesTool() {
 
   const sidebar = result ? (
     <ResultPanel
-      title={result.files.length === 1 ? "Your image is ready" : "Your images are ready"}
-      downloadLabel={result.files.length === 1 ? "Download image" : "Download ZIP"}
+      title={result.files.length === 1 ? t.readyOne : t.readyMany}
+      downloadLabel={result.files.length === 1 ? t.downloadImage : t.downloadZip}
       onDownload={() => download(result)}
       onStartOver={documentsApi.clear}
     >
       <FileRow
         name={result.files.length === 1 ? result.files[0].name : result.zipName}
-        detail={`${plural(result.files.length, "image")} · ${formatBytes(totalBytes)}`}
+        detail={`${t.imageCount(result.files.length)} · ${formatBytes(totalBytes)}`}
         icon={<ImageDown className="size-4" />}
         onDownload={() => download(result)}
       />
     </ResultPanel>
   ) : (
     <>
-      <Panel title="Image settings">
+      <Panel title={t.settings}>
         <div className="space-y-4">
-          <Field label="Format">
+          <Field label={t.format}>
             <Segmented<Format>
-              label="Image format"
+              label={t.formatLabel}
               value={format}
               onChange={(next) => {
                 setFormat(next);
                 job.reset();
               }}
               options={[
-                { value: "png", label: "PNG", title: "Lossless, larger files" },
-                { value: "jpeg", label: "JPG", title: "Smaller files, great for photos" },
+                { value: "png", label: "PNG", title: t.pngTitle },
+                { value: "jpeg", label: "JPG", title: t.jpgTitle },
               ]}
             />
           </Field>
           <Field
-            label="Resolution (dpi)"
-            hint={RESOLUTIONS.find((option) => option.value === dpi)?.note}
+            label={t.resolution}
+            hint={t.notes[dpi]}
           >
             <Segmented<string>
-              label="Resolution"
+              label={t.resolutionLabel}
               value={String(dpi)}
               onChange={(next) => {
                 setDpi(Number(next));
                 job.reset();
               }}
-              options={RESOLUTIONS.map((option) => ({ value: String(option.value), label: option.label }))}
+              options={RESOLUTIONS.map((value) => ({ value: String(value), label: String(value) }))}
             />
           </Field>
           {format === "jpeg" && (
             <Slider
-              label="JPG quality"
+              label={t.jpgQuality}
               value={quality}
               min={40}
               max={100}
@@ -309,36 +307,36 @@ export function ToImagesTool() {
             />
           )}
           <label className="block space-y-1.5">
-            <span className="text-[13px] font-medium">Pages</span>
+            <span className="text-[13px] font-medium">{t.pages}</span>
             <Input
-              placeholder="All pages, or e.g. 1-3, 5, 8-z"
+              placeholder={t.placeholder}
               value={rangeText}
               disabled={!pageCount}
               aria-invalid={!!rangeError}
               onChange={(event) => onRangeChange(event.target.value)}
             />
             <span className={cn("block text-xs", rangeError ? "font-medium text-danger" : "text-muted-foreground")}>
-              {rangeError ?? "Leave blank to export every page."}
+              {rangeError ?? t.blankHint}
             </span>
           </label>
           {firstPage && (
             <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-              {plural(pages.length, "image")} of about{" "}
+              {t.sizePre(pages.length)}
               <strong className="font-mono text-foreground">
                 {Math.round((firstPage.width * dpi) / 72)}×{Math.round((firstPage.height * dpi) / 72)}
-              </strong>{" "}
-              px.
+              </strong>
+              {t.sizePost}
             </p>
           )}
         </div>
       </Panel>
       {tooBig && !rangeError && (
         <Message tone="error">
-          That’s a lot of pixels for one browser tab. Choose fewer pages or a lower resolution.
+          {t.tooBig}
         </Message>
       )}
       <ActionPanel
-        label={pageCount ? `Export ${plural(pages.length, "page")}` : "Export pages"}
+        label={pageCount ? t.exportN(pages.length) : t.export}
         disabledReason={disabledReason}
         job={job.state}
         onRun={run}
