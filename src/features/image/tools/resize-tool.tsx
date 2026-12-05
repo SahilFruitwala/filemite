@@ -26,6 +26,7 @@ import { useJob } from '@/hooks/use-job';
 import { downloadBlob } from '@/lib/download';
 import { formatBytes } from '@/lib/format';
 import { MAX_OUTPUT_DIMENSION } from '@/lib/limits';
+import { useUi } from '@/i18n/react';
 import { getTool } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -34,31 +35,24 @@ const tool = getTool('image-resize');
 type Fit = 'cover' | 'contain' | 'fill' | 'inside';
 
 const PRESETS = [
-  { label: 'Square', width: 1080, height: 1080 },
-  { label: 'Story', width: 1080, height: 1920 },
-  { label: 'Full HD', width: 1920, height: 1080 },
-  { label: 'Link preview', width: 1200, height: 630 },
-  { label: 'Thumbnail', width: 400, height: 400 },
-  { label: 'Half size', width: 0.5, height: 0.5 },
+  { key: 'square', width: 1080, height: 1080 },
+  { key: 'story', width: 1080, height: 1920 },
+  { key: 'fullHd', width: 1920, height: 1080 },
+  { key: 'linkPreview', width: 1200, height: 630 },
+  { key: 'thumbnail', width: 400, height: 400 },
+  { key: 'half', width: 0.5, height: 0.5 },
 ] as const;
-
-const FITS: { value: Fit; label: string }[] = [
-  { value: 'cover', label: 'Cover' },
-  { value: 'contain', label: 'Contain' },
-  { value: 'inside', label: 'Fit' },
-  { value: 'fill', label: 'Stretch' },
-];
-
-const FIT_HINT: Record<Fit, string> = {
-  cover: 'Fills the frame exactly, trimming edges if the shape differs.',
-  contain: 'Shows the whole image inside the frame, with transparent padding.',
-  inside: 'Shrinks to fit within the size, keeping its shape. No padding.',
-  fill: 'Stretches to the exact size, ignoring the original shape.',
-};
 
 type ResizeResult = { blob: Blob; width: number; height: number };
 
 export function ResizeTool() {
+  const { resize: t } = useUi();
+  const fits: { value: Fit; label: string }[] = [
+    { value: 'cover', label: t.fits.cover },
+    { value: 'contain', label: t.fits.contain },
+    { value: 'inside', label: t.fits.inside },
+    { value: 'fill', label: t.fits.fill },
+  ];
   const [file, setFile] = useState<File | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // null = not edited yet, so the inputs show the original size.
@@ -167,9 +161,9 @@ export function ResizeTool() {
   };
 
   const disabledReason = !file
-    ? 'Add an image first.'
+    ? t.addFirst
     : !valid
-      ? `Enter a width and height from 1 to ${MAX_OUTPUT_DIMENSION}px.`
+      ? t.invalidSize(MAX_OUTPUT_DIMENSION)
       : null;
 
   const main = (
@@ -188,8 +182,8 @@ export function ResizeTool() {
         <div className={cn('grid gap-4', resultUrl && 'sm:grid-cols-2')}>
           <ImagePreview
             src={previewUrl}
-            alt="Original"
-            label="Original"
+            alt={t.original}
+            label={t.original}
             caption={
               natural ? `${natural.width}×${natural.height} · ${formatBytes(file!.size)}` : null
             }
@@ -197,8 +191,8 @@ export function ResizeTool() {
           {resultUrl && result && (
             <ImagePreview
               src={resultUrl}
-              alt="Resized"
-              label="Resized"
+              alt={t.resized}
+              label={t.resized}
               caption={`${result.width}×${result.height} · ${formatBytes(result.blob.size)}`}
             />
           )}
@@ -208,18 +202,18 @@ export function ResizeTool() {
   );
 
   const settings = (
-    <Panel title="Size">
+    <Panel title={t.size}>
       <div className="space-y-5">
         <div className="grid grid-cols-3 gap-1.5">
           {PRESETS.map((preset) => (
             <button
-              key={preset.label}
+              key={preset.key}
               type="button"
               disabled={!file}
               onClick={() => applyPreset(preset)}
               className="rounded-lg border border-border bg-card px-2 py-2 text-left transition-colors hover:border-primary-line hover:bg-primary-soft disabled:opacity-40"
             >
-              <span className="block text-xs font-medium">{preset.label}</span>
+              <span className="block text-xs font-medium">{t.presets[preset.key]}</span>
               <span className="block font-mono text-[10px] text-muted-foreground">
                 {preset.width < 1 ? '50%' : `${preset.width}×${preset.height}`}
               </span>
@@ -229,7 +223,7 @@ export function ResizeTool() {
 
         <div className="flex items-end gap-2">
           <label className="flex-1 space-y-1.5">
-            <span className="text-[13px] font-medium">Width</span>
+            <span className="text-[13px] font-medium">{t.width}</span>
             <Input
               type="number"
               inputMode="numeric"
@@ -245,8 +239,8 @@ export function ResizeTool() {
             type="button"
             disabled={!file}
             aria-pressed={locked}
-            aria-label={locked ? 'Unlock aspect ratio' : 'Lock aspect ratio'}
-            title={locked ? 'Aspect ratio locked' : 'Aspect ratio unlocked'}
+            aria-label={locked ? t.unlock : t.lock}
+            title={locked ? t.locked : t.unlocked}
             onClick={() => setLocked((value) => !value)}
             className={cn(
               'mb-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors disabled:opacity-40',
@@ -258,7 +252,7 @@ export function ResizeTool() {
             {locked ? <Link2 className="size-4" /> : <Unlink2 className="size-4" />}
           </button>
           <label className="flex-1 space-y-1.5">
-            <span className="text-[13px] font-medium">Height</span>
+            <span className="text-[13px] font-medium">{t.height}</span>
             <Input
               type="number"
               inputMode="numeric"
@@ -275,20 +269,20 @@ export function ResizeTool() {
         {upscaling && (
           <p className="flex gap-2 rounded-lg bg-muted px-3 py-2 text-xs leading-5">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />
-            Larger than the original — enlarged images look softer.
+            {t.upscaling}
           </p>
         )}
 
-        <Field label="Fit" hint={FIT_HINT[fit]}>
+        <Field label={t.fit} hint={t.fitHint[fit]}>
           <Segmented
-            label="Fit"
+            label={t.fit}
             value={fit}
             disabled={!file}
             onChange={(next) => {
               setFit(next);
               job.reset();
             }}
-            options={FITS}
+            options={fits}
           />
         </Field>
 
@@ -310,7 +304,7 @@ export function ResizeTool() {
       {settings}
       {result ? (
         <ResultPanel
-          title={`Resized to ${result.width}×${result.height}`}
+          title={t.resizedTo(result.width, result.height)}
           onDownload={() =>
             downloadBlob(
               result.blob,
@@ -318,7 +312,7 @@ export function ResizeTool() {
             )
           }
           onStartOver={clear}
-          startOverLabel="Use a different image"
+          startOverLabel={t.differentImage}
         >
           <p className="text-sm text-muted-foreground">
             {formatBytes(result.blob.size)} · {extensionFor(result.blob.type).toUpperCase()}
@@ -326,7 +320,7 @@ export function ResizeTool() {
         </ResultPanel>
       ) : (
         <ActionPanel
-          label={valid ? `Resize to ${w}×${h}` : 'Resize image'}
+          label={valid ? t.resizeTo(w, h) : t.resizeImage}
           disabledReason={disabledReason}
           job={job.state}
           onRun={run}

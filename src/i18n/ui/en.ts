@@ -126,6 +126,33 @@ export const en = {
     optimized: (size: string) => `Optimized · ${size}`,
     dragToCompare: (ms: number) => `Drag to compare · processed in ${ms} ms`,
   },
+  resize: {
+    presets: { square: 'Square', story: 'Story', fullHd: 'Full HD', linkPreview: 'Link preview', thumbnail: 'Thumbnail', half: 'Half size' },
+    fits: { cover: 'Cover', contain: 'Contain', inside: 'Fit', fill: 'Stretch' },
+    fitHint: {
+      cover: 'Fills the frame exactly, trimming edges if the shape differs.',
+      contain: 'Shows the whole image inside the frame, with transparent padding.',
+      inside: 'Shrinks to fit within the size, keeping its shape. No padding.',
+      fill: 'Stretches to the exact size, ignoring the original shape.',
+    },
+    addFirst: 'Add an image first.',
+    invalidSize: (max: number) => `Enter a width and height from 1 to ${max}px.`,
+    original: 'Original',
+    resized: 'Resized',
+    size: 'Size',
+    width: 'Width',
+    height: 'Height',
+    unlock: 'Unlock aspect ratio',
+    lock: 'Lock aspect ratio',
+    locked: 'Aspect ratio locked',
+    unlocked: 'Aspect ratio unlocked',
+    upscaling: 'Larger than the original — enlarged images look softer.',
+    fit: 'Fit',
+    resizedTo: (w: number, h: number) => `Resized to ${w}×${h}`,
+    differentImage: 'Use a different image',
+    resizeTo: (w: number, h: number) => `Resize to ${w}×${h}`,
+    resizeImage: 'Resize image',
+  },
 };
 
 export type Ui = typeof en;
