@@ -6,7 +6,7 @@
  * `content/<code>.ts` and register them in `./index.ts`. Anything not yet
  * translated falls back to English.
  */
-export const LOCALES = ['en', 'es'] as const;
+export const LOCALES = ['en', 'es', 'de', 'fr', 'ja', 'zh'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = 'en';
@@ -15,6 +15,11 @@ export const DEFAULT_LOCALE: Locale = 'en';
 export const LOCALE_INFO: Record<Locale, { name: string; hreflang: string; og: string }> = {
   en: { name: 'English', hreflang: 'en', og: 'en_US' },
   es: { name: 'Español', hreflang: 'es', og: 'es_ES' },
+  de: { name: 'Deutsch', hreflang: 'de', og: 'de_DE' },
+  fr: { name: 'Français', hreflang: 'fr', og: 'fr_FR' },
+  ja: { name: '日本語', hreflang: 'ja', og: 'ja_JP' },
+  // Simplified Chinese; the URL prefix stays a plain /zh.
+  zh: { name: '简体中文', hreflang: 'zh-Hans', og: 'zh_CN' },
 };
 
 export function isLocale(value: string | undefined | null): value is Locale {

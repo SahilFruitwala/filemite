@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOCALES, localePath, localizeTool, negotiateLocale, splitLocale, getMessages } from '@/i18n';
+import { LOCALES, LOCALE_INFO, TOOL_TEXT, localePath, localizeTool, negotiateLocale, splitLocale, getMessages } from '@/i18n';
 import { createLocaleRewrite } from '@/i18n/router';
 import { seoHead, toolHead } from '@/lib/seo';
 import { tools } from '@/lib/tools';
-import { esTools } from '@/i18n/content/es';
 
 describe('locale paths', () => {
   it('leaves English unprefixed and prefixes the rest', () => {
@@ -49,27 +48,36 @@ describe('router rewrite', () => {
 
 describe('Accept-Language', () => {
   it('picks the highest-ranked supported language', () => {
-    expect(negotiateLocale('fr-FR,es;q=0.8,en;q=0.5')).toBe('es');
+    expect(negotiateLocale('pt-BR,es;q=0.8,en;q=0.5')).toBe('es');
+    expect(negotiateLocale('fr-FR,es;q=0.8')).toBe('fr');
     expect(negotiateLocale('en-US,en;q=0.9')).toBe('en');
-    expect(negotiateLocale('de,fr')).toBeNull();
+    expect(negotiateLocale('de-AT,fr;q=0.5')).toBe('de');
+    expect(negotiateLocale('zh-CN,zh;q=0.9')).toBe('zh');
+    expect(negotiateLocale('ko,pt')).toBeNull();
     expect(negotiateLocale(null)).toBeNull();
   });
 });
 
+const TRANSLATED = LOCALES.filter((locale) => locale !== 'en');
+
 describe('translations', () => {
-  it('cover every tool in each translated locale', () => {
+  it.each(TRANSLATED)('%s covers every tool', (locale) => {
+    const text = TOOL_TEXT[locale];
+    expect(Object.keys(text).sort()).toEqual(tools.map((t) => t.id).sort());
     for (const tool of tools) {
-      expect(esTools[tool.id], tool.id).toBeDefined();
-      const es = localizeTool(tool, 'es');
-      expect(es.title).not.toBe(tool.title);
-      expect(es.href).toBe(tool.href);
+      const localized = localizeTool(tool, locale);
+      expect(localized.title, tool.id).not.toBe(tool.title);
+      expect(localized.href).toBe(tool.href);
+      for (const field of ['title', 'shortTitle', 'description', 'seoTitle', 'seoDescription', 'emptyTitle', 'emptyDescription'] as const) {
+        expect(localized[field].trim(), `${tool.id}.${field}`).not.toBe('');
+      }
     }
-    expect(Object.keys(esTools).sort()).toEqual(tools.map((t) => t.id).sort());
   });
 
-  it('keep Spanish titles and descriptions unique, like the English ones', () => {
-    const seo = tools.map((tool) => localizeTool(tool, 'es').seoTitle);
-    expect(new Set(seo).size).toBe(tools.length);
+  it.each(TRANSLATED)('%s keeps SEO titles and descriptions unique, like English', (locale) => {
+    const localized = tools.map((tool) => localizeTool(tool, locale));
+    expect(new Set(localized.map((t) => t.seoTitle)).size).toBe(tools.length);
+    expect(new Set(localized.map((t) => t.seoDescription)).size).toBe(tools.length);
   });
 
   it('every locale has the same message shape as English', () => {
@@ -79,13 +87,22 @@ describe('translations', () => {
         : typeof value;
     for (const locale of LOCALES) expect(shape(getMessages(locale))).toEqual(shape(getMessages('en')));
   });
+
+  it('formats the parameterised strings in every locale', () => {
+    for (const locale of LOCALES) {
+      const m = getMessages(locale);
+      expect(m.home.promises.fast.text(10, '4 MB', 100)).toContain('100');
+      expect(m.home.toolsCount(5)).toContain('05');
+      expect(m.guide.howTo('x')).toContain('x');
+    }
+  });
 });
 
 describe('SEO', () => {
   it('advertises every language and x-default on translated pages', () => {
     const links = toolHead(tools[0]!, 'es').links;
     const hreflangs = links.filter((l) => l.rel === 'alternate').map((l) => (l as { hrefLang: string }).hrefLang);
-    expect(hreflangs).toEqual([...LOCALES, 'x-default']);
+    expect(hreflangs).toEqual([...LOCALES.map((code) => LOCALE_INFO[code].hreflang), 'x-default']);
   });
 
   it('treats untranslated pages as English-only', () => {

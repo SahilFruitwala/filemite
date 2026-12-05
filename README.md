@@ -53,7 +53,7 @@ src/
 
 ## Languages
 
-English lives at the unprefixed URLs and every other language under `/<code>/…` (for example `/es/pdf/merge`). Routes stay language-free internally: `src/i18n/router.ts` plugs into the router's `rewrite` option, strips the prefix before matching and puts it back on every generated link, so `<Link>` and `useNavigate` work unchanged.
+English lives at the unprefixed URLs and every other language under `/<code>/…` (for example `/es/pdf/merge`). Available now: Spanish (`es`), German (`de`), French (`fr`), Japanese (`ja`) and Simplified Chinese (`zh`). Routes stay language-free internally: `src/i18n/router.ts` plugs into the router's `rewrite` option, strips the prefix before matching and puts it back on every generated link, so `<Link>` and `useNavigate` work unchanged.
 
 ```
 src/i18n/
