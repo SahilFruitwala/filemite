@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { getUi } from '@/i18n/ui';
 import { LOCALES, LOCALE_INFO, TOOL_TEXT, getSiteFaqs, getToolContent, localePath, localizeTool, negotiateLocale, splitLocale, getMessages } from '@/i18n';
 import { detectRedirect, readLocaleCookie } from '@/i18n/detect';
 import { formatBytes } from '@/lib/format';
@@ -81,6 +82,27 @@ describe('translations', () => {
     const localized = tools.map((tool) => localizeTool(tool, locale));
     expect(new Set(localized.map((t) => t.seoTitle)).size).toBe(tools.length);
     expect(new Set(localized.map((t) => t.seoDescription)).size).toBe(tools.length);
+  });
+
+  it('every locale has the same tool-UI shape as English, with no empty strings', () => {
+    const shape = (value: unknown): unknown =>
+      Array.isArray(value)
+        ? value.map(shape)
+        : value && typeof value === 'object'
+          ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v)]))
+          : typeof value;
+    const leaves = (value: unknown): unknown[] =>
+      Array.isArray(value)
+        ? value.flatMap(leaves)
+        : value && typeof value === 'object'
+          ? Object.values(value).flatMap(leaves)
+          : [value];
+    for (const locale of LOCALES) {
+      const ui = getUi(locale);
+      expect(shape(ui)).toEqual(shape(getUi('en')));
+      // Functions are compared by type; plain strings must not be blank.
+      for (const leaf of leaves(ui)) if (typeof leaf === 'string' && leaf !== '') expect(leaf.trim()).not.toBe('');
+    }
   });
 
   it('every locale has the same message shape as English', () => {
