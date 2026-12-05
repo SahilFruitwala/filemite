@@ -17,10 +17,12 @@ import { Input } from "@/components/ui/input";
 import { useJob } from "@/hooks/use-job";
 import { usePdfDocuments } from "@/features/pdf/hooks/use-pdf-documents";
 import { downloadFile, type OutputFile } from "@/lib/download";
-import { baseName, formatBytes, plural } from "@/lib/format";
+import { baseName, formatBytes } from "@/lib/format";
 import { COMPRESS_PRESETS, type CompressLevel } from "@/features/pdf/lib/compress-presets";
 import { compressFile, compressFileToTarget } from "@/features/pdf/lib/engine";
 import type { CompressStats } from "@/features/pdf/lib/operations";
+import { useUi } from "@/i18n/react";
+import type { Ui } from "@/i18n/ui";
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -28,23 +30,7 @@ const tool = getTool("pdf-compress");
 
 type Mode = "quality" | "size";
 
-const LEVELS: { id: CompressLevel; label: string; description: string }[] = [
-  {
-    id: "light",
-    label: "Light",
-    description: "Looks identical to the original. Images stay sharp enough for print.",
-  },
-  {
-    id: "balanced",
-    label: "Balanced",
-    description: "Best for sharing and email. Black-and-white scans become crisp 1-bit pages.",
-  },
-  {
-    id: "strong",
-    label: "Strong",
-    description: "Smallest file. Photos get softer; text and graphics stay sharp.",
-  },
-];
+const LEVEL_IDS: CompressLevel[] = ["light", "balanced", "strong"];
 
 const MB = 1024 * 1024;
 const SIZE_PRESETS = [1, 2, 5, 10];
@@ -64,18 +50,19 @@ function defaultTargetMb(fileSize: number) {
   return Math.max(0.1, Math.round((fileSize / MB / 2) * 10) / 10);
 }
 
-function describeWork(stats: CompressStats): string[] {
+function describeWork(stats: CompressStats, t: Ui["pdfCompress"]): string[] {
   const lines: string[] = [];
   const { jpeg, palette, lossless, bilevel } = stats.encodings;
-  if (jpeg) lines.push(`${plural(jpeg, "photo")} re-encoded for the size shown`);
-  if (palette + lossless) lines.push(`${plural(palette + lossless, "graphic")} compressed without visible loss`);
-  if (bilevel) lines.push(`${plural(bilevel, "scanned page")} converted to sharp black & white`);
-  if (stats.fontsSubset && stats.fontsEmbedded) lines.push("Fonts trimmed to the characters used");
-  if (stats.streamsOptimized) lines.push("Vector drawings tidied");
+  if (jpeg) lines.push(t.photos(jpeg));
+  if (palette + lossless) lines.push(t.graphics(palette + lossless));
+  if (bilevel) lines.push(t.scans(bilevel));
+  if (stats.fontsSubset && stats.fontsEmbedded) lines.push(t.fonts);
+  if (stats.streamsOptimized) lines.push(t.vectors);
   return lines;
 }
 
 export function CompressTool() {
+  const { pdfCompress: t } = useUi();
   const documents = usePdfDocuments({ multiple: false });
   const job = useJob<CompressResult>('pdf_compress');
   const [mode, setMode] = useState<Mode>("quality");
@@ -123,11 +110,11 @@ export function CompressTool() {
   };
 
   const disabledReason = !ready
-    ? "Add a PDF to compress."
+    ? t.addPdf
     : mode === "size" && !(targetBytes > 0)
-      ? "Enter a target size."
+      ? t.enterTarget
       : mode === "size" && targetBytes >= doc.file.size
-        ? `This file is already under ${formatBytes(targetBytes)}.`
+        ? t.alreadyUnder(formatBytes(targetBytes))
         : null;
 
   const main = (
@@ -139,37 +126,37 @@ export function CompressTool() {
           </div>
           <div className="space-y-4">
             <Segmented
-              label="Compression mode"
+              label={t.modeLabel}
               value={mode}
               onChange={(next) => {
                 setMode(next);
                 job.reset();
               }}
               options={[
-                { value: "quality", label: "By quality" },
-                { value: "size", label: "To a file size" },
+                { value: "quality", label: t.byQuality },
+                { value: "size", label: t.toSize },
               ]}
             />
 
             {mode === "quality" ? (
               <ChoiceList
-                label="Compression level"
+                label={t.levelLabel}
                 value={level}
                 onChange={(next) => {
                   setLevel(next);
                   job.reset();
                 }}
-                options={LEVELS.map((item) => ({
-                  value: item.id,
-                  label: item.label,
-                  description: item.description,
-                  badge: item.id === "balanced" ? "Recommended" : undefined,
+                options={LEVEL_IDS.map((id) => ({
+                  value: id,
+                  label: t.levels[id].label,
+                  description: t.levels[id].description,
+                  badge: id === "balanced" ? t.recommended : undefined,
                 }))}
               />
             ) : (
               <div className="space-y-3 rounded-xl border border-border bg-card p-4">
                 <label className="block space-y-1.5">
-                  <span className="text-[13px] font-medium">Make it smaller than</span>
+                  <span className="text-[13px] font-medium">{t.smallerThan}</span>
                   <div className="flex items-center gap-2">
                     <Input
                       type="number"
@@ -207,7 +194,7 @@ export function CompressTool() {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Keeps as much quality as fits. Currently {formatBytes(readyDoc.file.size)}.
+                  {t.keepsQuality(formatBytes(readyDoc.file.size))}
                 </p>
               </div>
             )}
@@ -219,15 +206,12 @@ export function CompressTool() {
                   setGrayscale(checked);
                   job.reset();
                 }}
-                label="Convert images to grayscale"
-                description="Great for scanned documents. Text and drawings keep their colors."
+                label={t.grayscale}
+                description={t.grayscaleDescription}
               />
             </div>
             <p className="text-xs leading-5 text-muted-foreground">
-              Text stays sharp and searchable. Each image gets the best format for its content — photos
-              are sized for how large they appear, charts and screenshots keep crisp edges, and
-              black-and-white scans become 1-bit — and hidden editor data and unused font
-              characters are removed.
+              {t.explainer}
             </p>
           </div>
         </div>
@@ -241,28 +225,27 @@ export function CompressTool() {
 
   const sidebar = result ? (
     <ResultPanel
-      title={worthwhile ? `${Math.min(99, Math.round(savings * 100))}% smaller` : "Already optimized"}
+      title={worthwhile ? t.smaller(Math.min(99, Math.round(savings * 100))) : t.alreadyOptimized}
       onDownload={worthwhile ? () => downloadFile(result) : undefined}
       onStartOver={documentsApi.clear}
     >
       {worthwhile ? (
         <>
           <div className="space-y-2 text-sm">
-            <SizeBar label="Before" bytes={result.originalSize} fraction={1} />
-            <SizeBar label="After" bytes={result.bytes.length} fraction={1 - savings} highlight />
+            <SizeBar label={t.before} bytes={result.originalSize} fraction={1} />
+            <SizeBar label={t.after} bytes={result.bytes.length} fraction={1 - savings} highlight />
           </div>
           {result.target &&
             (result.target.fits ? (
-              <Message tone="success">Fits under {formatBytes(result.target.bytes)}.</Message>
+              <Message tone="success">{t.fits(formatBytes(result.target.bytes))}</Message>
             ) : (
               <Message tone="info">
-                Couldn’t get under {formatBytes(result.target.bytes)} without making it unreadable —
-                this is the smallest it gets.
+                {t.noFit(formatBytes(result.target.bytes))}
               </Message>
             ))}
-          {describeWork(result.stats).length > 0 && (
+          {describeWork(result.stats, t).length > 0 && (
             <ul className="space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
-              {describeWork(result.stats).map((line) => (
+              {describeWork(result.stats, t).map((line) => (
                 <li key={line} className="flex gap-2"><span className="text-primary">✓</span>{line}</li>
               ))}
             </ul>
@@ -270,15 +253,14 @@ export function CompressTool() {
         </>
       ) : (
         <Message tone="info">
-          This PDF is already compact — compressing it would save less than 2%, so there’s
-          nothing worth downloading.
-          {mode === "quality" && level !== "strong" && " Try the Strong level for more savings."}
+          {t.compactNote}
+          {mode === "quality" && level !== "strong" && t.tryStrong}
         </Message>
       )}
     </ResultPanel>
   ) : (
     <ActionPanel
-      label={mode === "size" ? `Compress to ${formatBytes(targetBytes)}` : "Compress PDF"}
+      label={mode === "size" ? t.compressTo(formatBytes(targetBytes)) : t.compress}
       disabledReason={disabledReason}
       job={job.state}
       onRun={run}
