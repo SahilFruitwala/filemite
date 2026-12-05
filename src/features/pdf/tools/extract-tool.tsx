@@ -18,9 +18,10 @@ import { Input } from "@/components/ui/input";
 import { useJob } from "@/hooks/use-job";
 import { usePdfDocuments } from "@/features/pdf/hooks/use-pdf-documents";
 import { downloadFile, type OutputFile } from "@/lib/download";
-import { baseName, plural } from "@/lib/format";
+import { baseName } from "@/lib/format";
 import { extractFromFile } from "@/features/pdf/lib/engine";
 import { formatRanges, parseRanges } from "@/features/pdf/lib/page-ranges";
+import { useUi } from "@/i18n/react";
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,7 @@ const tool = getTool("pdf-extract");
 type Action = "keep" | "remove";
 
 export function ExtractTool() {
+  const { extract: t } = useUi();
   const documents = usePdfDocuments({ multiple: false });
   const job = useJob<OutputFile & { pageCount: number }>('pdf_extract');
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -108,11 +110,11 @@ export function ExtractTool() {
       : Array.from({ length: pageCount }, (_, i) => i + 1).filter((page) => !selected.has(page));
 
   const disabledReason = !pageCount
-    ? "Add a PDF first."
+    ? t.addPdf
     : selected.size === 0
-      ? `Select the pages to ${action}.`
+      ? (action === "keep" ? t.selectToKeep : t.selectToRemove)
       : outputPages.length === 0
-        ? "You can’t remove every page."
+        ? t.cantRemoveAll
         : null;
 
   const run = () => {
@@ -131,18 +133,18 @@ export function ExtractTool() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <p className="mr-auto text-sm font-medium">
-              {selected.size ? `${selected.size} of ${ready.pageCount} selected` : "Click pages to select"}
+              {selected.size ? t.selectedOf(selected.size, ready.pageCount) : t.clickToSelect}
               <span className="ml-2 hidden text-xs font-normal text-muted-foreground sm:inline">
-                Shift-click selects a range
+                {t.shiftClick}
               </span>
             </p>
             {(
               [
-                ["All", () => true],
-                ["Odd", (p: number) => p % 2 === 1],
-                ["Even", (p: number) => p % 2 === 0],
-                ["Invert", (p: number) => !selected.has(p)],
-                ["None", () => false],
+                [t.all, () => true],
+                [t.odd, (p: number) => p % 2 === 1],
+                [t.even, (p: number) => p % 2 === 0],
+                [t.invert, (p: number) => !selected.has(p)],
+                [t.none, () => false],
               ] as const
             ).map(([label, predicate]) => (
               <Button key={label} variant="outline" size="sm" onClick={() => selectWhere(predicate)}>
@@ -160,7 +162,7 @@ export function ExtractTool() {
                   key={page}
                   type="button"
                   aria-pressed={isSelected}
-                  aria-label={`Page ${page}`}
+                  aria-label={t.pageLabel(page)}
                   onClick={(event) => onPageClick(page, event)}
                   className={cn(
                     "group relative select-none overflow-hidden rounded-lg border bg-card text-left shadow-xs transition-[border-color,box-shadow,transform] outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
@@ -194,7 +196,7 @@ export function ExtractTool() {
                   </div>
                   {isSelected && action === "remove" && (
                     <span className="absolute inset-x-0 top-1/3 mx-auto w-fit -rotate-12 rounded-md bg-danger px-2 py-0.5 font-mono text-[11px] font-medium tracking-wider text-danger-foreground uppercase shadow-md">
-                      Removed
+                      {t.removed}
                     </span>
                   )}
                 </button>
@@ -210,7 +212,7 @@ export function ExtractTool() {
 
   const sidebar = result ? (
     <ResultPanel
-      title="Your new PDF is ready"
+      title={t.ready}
       onDownload={() => downloadFile(result)}
       onStartOver={documentsApi.clear}
     >
@@ -222,36 +224,38 @@ export function ExtractTool() {
     </ResultPanel>
   ) : (
     <>
-      <Panel title="Selected pages">
+      <Panel title={t.selectedPages}>
         <div className="space-y-4">
           <Segmented
-            label="What to do with the selected pages"
+            label={t.actionLabel}
             value={action}
             onChange={(next) => {
               setAction(next);
               job.reset();
             }}
             options={[
-              { value: "keep", label: "Extract" },
-              { value: "remove", label: "Remove" },
+              { value: "keep", label: t.extractOption },
+              { value: "remove", label: t.removeOption },
             ]}
           />
           <label className="block space-y-1.5">
-            <span className="text-[13px] font-medium">Pages</span>
+            <span className="text-[13px] font-medium">{t.pages}</span>
             <Input
-              placeholder="e.g. 1-3, 5, 8-z"
+              placeholder={t.placeholder}
               value={rangeText}
               disabled={!pageCount}
               aria-invalid={!!rangeError}
               onChange={(event) => onRangeChange(event.target.value)}
             />
             <span className={cn("block text-xs", rangeError ? "font-medium text-danger" : "text-muted-foreground")}>
-              {rangeError ?? "Type ranges or click pages. “z” means the last page."}
+              {rangeError ?? t.hint}
             </span>
           </label>
           {pageCount > 0 && selected.size > 0 && outputPages.length > 0 && (
             <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-              New PDF with <strong className="text-foreground">{plural(outputPages.length, "page")}</strong>, in original order.
+              {t.newPdfBefore}
+              <strong className="text-foreground">{t.newPdfPages(outputPages.length)}</strong>
+              {t.newPdfAfter}
             </p>
           )}
         </div>
@@ -260,11 +264,11 @@ export function ExtractTool() {
         label={
           selected.size
             ? action === "keep"
-              ? `Extract ${plural(selected.size, "page")}`
-              : `Remove ${plural(selected.size, "page")}`
+              ? t.extractN(selected.size)
+              : t.removeN(selected.size)
             : action === "keep"
-              ? "Extract pages"
-              : "Remove pages"
+              ? t.extract
+              : t.remove
         }
         disabledReason={disabledReason}
         job={job.state}
