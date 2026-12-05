@@ -32,13 +32,17 @@ export function planResize(
   { width, height, fit = 'cover', maxWidth = 0 }: ResizeRequest,
 ): ResizePlan {
   const whole: Rect = { x: 0, y: 0, width: sourceWidth, height: sourceHeight };
-  const scaled = (scale: number): ResizePlan => {
+  // Sharp's ResolveShrink uses source/target, then vips_resize scales by 1/shrink.
+  // `dest/src` is not the same float as `1/(src/dest)` — 235×240 to height 312
+  // is 305.5 vs 305.4999…, and only the second rounds to Sharp's 305.
+  const scaled = (shrink: number): ResizePlan => {
+    const scale = 1 / shrink;
     const out = { width: px(sourceWidth * scale), height: px(sourceHeight * scale) };
     return { ...out, source: whole, target: { x: 0, y: 0, ...out } };
   };
 
   if (width === undefined && height === undefined) {
-    return scaled(maxWidth && sourceWidth > maxWidth ? maxWidth / sourceWidth : 1);
+    return scaled(maxWidth && sourceWidth > maxWidth ? sourceWidth / maxWidth : 1);
   }
   // One side given with 'fill': Sharp stretches that side and leaves the other at the source size.
   if (fit === 'fill' && (width === undefined || height === undefined)) {
@@ -46,17 +50,17 @@ export function planResize(
     return { ...out, source: whole, target: { x: 0, y: 0, ...out } };
   }
   // One side given otherwise: keep the shape.
-  if (width === undefined) return scaled(height! / sourceHeight);
-  if (height === undefined) return scaled(width / sourceWidth);
+  if (width === undefined) return scaled(sourceHeight / height!);
+  if (height === undefined) return scaled(sourceWidth / width);
 
   const frame = { x: 0, y: 0, width, height };
   switch (fit) {
     case 'fill':
       return { width, height, source: whole, target: frame };
     case 'inside':
-      return scaled(Math.min(width / sourceWidth, height / sourceHeight));
+      return scaled(Math.max(sourceWidth / width, sourceHeight / height));
     case 'contain': {
-      const scale = Math.min(width / sourceWidth, height / sourceHeight);
+      const scale = 1 / Math.max(sourceWidth / width, sourceHeight / height);
       const w = px(sourceWidth * scale);
       const h = px(sourceHeight * scale);
       const target = {

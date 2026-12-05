@@ -68,6 +68,7 @@ guard a past bug fix name its commit.
 | Collage cells are non-empty. | 12 photos, Column, 16:9 canvas, 8% spacing → every cell 64 px *negative* in height. Six photos already give zero-height cells. | Gap capped per layout (see proof). |
 | Free layout: every cut has a photo across it when there are at least as many photos as cuts. | 3 slides, aspects `[0.25, 4.92, 0.25]` → neither cut is crossed. | Shares keep room around each anchor (see proof). |
 | Browser resize matches Sharp. | 300×200, width 150, `fill` → browser 150×100, Sharp 150×200. Unreachable from the Resize tool today (it always sends both sides). | One-sided `fill` keeps the other side. |
+| One-sided resize rounds like Sharp. | 235×240, height 312, `cover` → browser `round(235·312/240)=306`, Sharp `round(235/(240/312))=305`. `dest/src` is not the same float as `1/(src/dest)`. | Compute Sharp's shrink (`src/dest`) then scale by `1/shrink`. |
 | The analytics proxy strips address and location headers. | `x-vercel-ip-timezone`, `-continent` and `-as-number`, plus `x-client-ip` and `fastly-client-ip`, were forwarded. | Strip by name and by family (`x-vercel-ip-*`, `cf-ip*`). |
 | Exception reports carry no free text. | Anything inside an error's `mechanism` object was forwarded. | Keep only `type`, `handled` and `synthetic`. |
 | “Up to N images” in tool copy equals the batch limit. | Compress said “Add up to 20 images”; the limit is 10. This is the bb4c504 bug again. | Copy fixed; the property scans every image tool's text. |
