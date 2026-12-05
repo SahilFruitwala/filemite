@@ -21,6 +21,7 @@ import { countOnPage, toRedactBoxes, type EditorTool } from "@/features/pdf/lib/
 import { redactFile } from "@/features/pdf/lib/engine";
 import { useJob } from "@/hooks/use-job";
 import { downloadFile, type OutputFile } from "@/lib/download";
+import { fileFromOutput } from "@/lib/handoff";
 import { baseName, plural } from "@/lib/format";
 import { getTool } from "@/lib/tools";
 
@@ -123,6 +124,7 @@ export function RedactTool() {
       title="Your redacted PDF is ready"
       onDownload={() => downloadFile(result)}
       onStartOver={documentsApi.clear}
+      next={{ from: tool.id, files: () => [fileFromOutput(result)] }}
     >
       <FileRow
         name={result.name}

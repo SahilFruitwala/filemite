@@ -22,6 +22,7 @@ import { getPageSize, renderPagesAsImages } from "@/features/pdf/lib/engine";
 import { formatRanges, parseRanges } from "@/features/pdf/lib/page-ranges";
 import { useJob } from "@/hooks/use-job";
 import { downloadBlob, downloadZip } from "@/lib/download";
+import { fileFromOutput } from "@/lib/handoff";
 import { baseName, formatBytes, plural } from "@/lib/format";
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
@@ -256,6 +257,13 @@ export function ToImagesTool() {
       downloadLabel={result.files.length === 1 ? "Download image" : "Download ZIP"}
       onDownload={() => download(result)}
       onStartOver={documentsApi.clear}
+      next={{
+        from: tool.id,
+        files: () =>
+          result.files.map((file) =>
+            fileFromOutput(file, result.format === "png" ? "image/png" : "image/jpeg"),
+          ),
+      }}
     >
       <FileRow
         name={result.files.length === 1 ? result.files[0].name : result.zipName}

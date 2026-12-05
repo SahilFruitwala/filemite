@@ -24,6 +24,7 @@ import {
   useProcessingMode,
 } from '@/features/image/lib/processing-mode';
 import { downloadBlob, downloadBlobsAsZip } from '@/lib/download';
+import { fileFromBlob } from '@/lib/handoff';
 import { formatBytes, plural } from '@/lib/format';
 import { IMAGES_PER_HOUR, MAX_IMAGE_BATCH } from '@/lib/limits';
 import { getTool } from '@/lib/tools';
@@ -296,6 +297,10 @@ export function ConvertTool() {
         setItems([]);
         setNotice(null);
         setConvertedTo(null);
+      }}
+      next={{
+        from: tool.id,
+        files: () => done.map((item) => fileFromBlob(item.result!.blob, item.result!.name)),
       }}
     >
       {notice && <Message tone="error">{notice}</Message>}

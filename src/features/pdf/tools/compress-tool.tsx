@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { useJob } from "@/hooks/use-job";
 import { usePdfDocuments } from "@/features/pdf/hooks/use-pdf-documents";
 import { downloadFile, type OutputFile } from "@/lib/download";
+import { fileFromOutput } from "@/lib/handoff";
 import { baseName, formatBytes, plural } from "@/lib/format";
 import { COMPRESS_PRESETS, type CompressLevel } from "@/features/pdf/lib/compress-presets";
 import { compressFile, compressFileToTarget } from "@/features/pdf/lib/engine";
@@ -244,6 +245,7 @@ export function CompressTool() {
       title={worthwhile ? `${Math.min(99, Math.round(savings * 100))}% smaller` : "Already optimized"}
       onDownload={worthwhile ? () => downloadFile(result) : undefined}
       onStartOver={documentsApi.clear}
+      next={{ from: tool.id, files: () => [fileFromOutput(result)] }}
     >
       {worthwhile ? (
         <>

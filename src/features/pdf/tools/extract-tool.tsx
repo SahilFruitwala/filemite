@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { useJob } from "@/hooks/use-job";
 import { usePdfDocuments } from "@/features/pdf/hooks/use-pdf-documents";
 import { downloadFile, type OutputFile } from "@/lib/download";
+import { fileFromOutput } from "@/lib/handoff";
 import { baseName, plural } from "@/lib/format";
 import { extractFromFile } from "@/features/pdf/lib/engine";
 import { formatRanges, parseRanges } from "@/features/pdf/lib/page-ranges";
@@ -213,6 +214,7 @@ export function ExtractTool() {
       title="Your new PDF is ready"
       onDownload={() => downloadFile(result)}
       onStartOver={documentsApi.clear}
+      next={{ from: tool.id, files: () => [fileFromOutput(result)] }}
     >
       <FileRow
         name={result.name}

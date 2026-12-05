@@ -22,6 +22,7 @@ import { MAX_GIF_FRAMES, encodeGif, gifSize, pingPong } from '@/features/image/l
 import { coverSource } from '@/features/image/lib/collage';
 import { useJob } from '@/hooks/use-job';
 import { downloadBlob } from '@/lib/download';
+import { fileFromBlob } from '@/lib/handoff';
 import { formatBytes, plural } from '@/lib/format';
 import { getTool } from '@/lib/tools';
 
@@ -190,6 +191,7 @@ export function GifTool() {
         job.reset();
         edit([]);
       }}
+      next={{ from: tool.id, files: () => [fileFromBlob(result.blob, 'animation.gif')] }}
     >
       <p className="text-sm text-muted-foreground">
         {plural(result.frames, 'frame')} at {(delay / 1000).toFixed(delay % 100 ? 2 : 1)} s each,{' '}

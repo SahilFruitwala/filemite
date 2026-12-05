@@ -16,7 +16,9 @@ import {
   useImageSize,
   useObjectUrl,
 } from '@/features/image/lib/files';
+import { NextTools } from '@/components/tool/next-tools';
 import { downloadBlob, downloadBlobsAsZip } from '@/lib/download';
+import { fileFromBlob } from '@/lib/handoff';
 import { formatBytes } from '@/lib/format';
 import { getTool } from '@/lib/tools';
 import { cn } from '@/lib/utils';
@@ -235,6 +237,10 @@ export function CropTool() {
           <p className="mt-3 text-center font-mono text-[11px] text-muted-foreground">
             {formatBytes(crops.reduce((sum, crop) => sum + crop.blob.size, 0))} total
           </p>
+          <NextTools
+            from={tool.id}
+            files={() => crops.map((crop) => fileFromBlob(crop.blob, fileName(crop)))}
+          />
         </Panel>
       )}
       <p className="px-1 text-xs leading-5 text-muted-foreground">

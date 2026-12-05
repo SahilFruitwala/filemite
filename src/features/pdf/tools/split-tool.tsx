@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { useJob } from "@/hooks/use-job";
 import { usePdfDocuments } from "@/features/pdf/hooks/use-pdf-documents";
 import { downloadFile, downloadZip, type OutputFile } from "@/lib/download";
+import { fileFromOutput } from "@/lib/handoff";
 import { baseName, plural } from "@/lib/format";
 import { splitFile } from "@/features/pdf/lib/engine";
 import {
@@ -219,6 +220,7 @@ export function SplitTool() {
           : downloadFile(result.files[0])
       }
       onStartOver={documentsApi.clear}
+      next={{ from: tool.id, files: () => result.files.map((file) => fileFromOutput(file)) }}
     >
       <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
         {result.files.map((file) => (
