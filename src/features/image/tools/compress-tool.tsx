@@ -15,6 +15,7 @@ import {
   DropTarget,
   FileDrop,
 } from "@/components/tool/file-drop";
+import { NextTools } from "@/components/tool/next-tools";
 import {
   Field,
   Message,
@@ -48,6 +49,7 @@ import {
 } from "@/features/image/lib/processing-mode";
 import { downloadBlob, downloadBlobsAsZip } from "@/lib/download";
 import { formatBytes, plural } from "@/lib/format";
+import { fileFromBlob } from "@/lib/handoff";
 import {
   IMAGE_UPLOAD_CONCURRENCY,
   IMAGES_PER_HOUR,
@@ -537,6 +539,17 @@ export function CompressTool() {
                     )}
                   </div>
                 </Message>
+              )}
+              {!busy && (
+                <NextTools
+                  className="mt-0"
+                  from={tool.id}
+                  files={() =>
+                    done.map((item) =>
+                      fileFromBlob(item.result!.blob, outputName(item)),
+                    )
+                  }
+                />
               )}
             </div>
           ) : (

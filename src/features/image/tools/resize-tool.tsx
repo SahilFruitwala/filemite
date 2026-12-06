@@ -25,6 +25,7 @@ import {
 import { useJob } from '@/hooks/use-job';
 import { downloadBlob } from '@/lib/download';
 import { formatBytes } from '@/lib/format';
+import { fileFromBlob } from '@/lib/handoff';
 import { MAX_OUTPUT_DIMENSION } from '@/lib/limits';
 import { getTool } from '@/lib/tools';
 import { cn } from '@/lib/utils';
@@ -319,6 +320,15 @@ export function ResizeTool() {
           }
           onStartOver={clear}
           startOverLabel="Use a different image"
+          next={{
+            from: tool.id,
+            files: () => [
+              fileFromBlob(
+                result.blob,
+                `${stem(file!.name)}-${result.width}x${result.height}.${extensionFor(result.blob.type)}`,
+              ),
+            ],
+          }}
         >
           <p className="text-sm text-muted-foreground">
             {formatBytes(result.blob.size)} · {extensionFor(result.blob.type).toUpperCase()}

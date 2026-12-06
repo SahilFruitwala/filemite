@@ -46,6 +46,7 @@ import {
 } from "@/features/pdf/lib/page-order";
 import { useJob } from "@/hooks/use-job";
 import { downloadFile, type OutputFile } from "@/lib/download";
+import { fileFromOutput } from "@/lib/handoff";
 import { baseName, plural } from "@/lib/format";
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
@@ -186,6 +187,7 @@ export function OrganizeTool() {
       title="Your PDF is ready"
       onDownload={() => downloadFile(result)}
       onStartOver={documentsApi.clear}
+      next={{ from: tool.id, files: () => [fileFromOutput(result)] }}
     >
       <FileRow
         name={result.name}

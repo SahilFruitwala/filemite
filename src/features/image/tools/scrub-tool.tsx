@@ -17,6 +17,7 @@ import {
 } from '@/features/image/lib/processing-mode';
 import { useJob } from '@/hooks/use-job';
 import { downloadBlob } from '@/lib/download';
+import { fileFromBlob } from '@/lib/handoff';
 import { formatBytes } from '@/lib/format';
 import { getTool } from '@/lib/tools';
 
@@ -174,6 +175,12 @@ export function ScrubTool() {
           downloadLabel="Download clean copy"
           onStartOver={clear}
           startOverLabel="Clean another photo"
+          next={{
+            from: tool.id,
+            files: () => [
+              fileFromBlob(result, `${stem(file!.name)}-clean.${extensionFor(result.type)}`),
+            ],
+          }}
         >
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />

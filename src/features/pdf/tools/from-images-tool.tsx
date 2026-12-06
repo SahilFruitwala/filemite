@@ -28,6 +28,7 @@ import {
 import { imageForPdf } from "@/features/pdf/lib/image-input";
 import { useJob } from "@/hooks/use-job";
 import { downloadFile, type OutputFile } from "@/lib/download";
+import { fileFromOutput } from "@/lib/handoff";
 import { plural } from "@/lib/format";
 import { MAX_BROWSER_IMAGE_BYTES } from "@/lib/limits";
 import { getTool } from "@/lib/tools";
@@ -173,6 +174,7 @@ export function FromImagesTool() {
         job.reset();
         setImages([]);
       }}
+      next={{ from: tool.id, files: () => [fileFromOutput(result)] }}
     >
       <FileRow name={result.name} detail={outputDetail(result.bytes, result.pageCount)} onDownload={() => downloadFile(result)} />
     </ResultPanel>

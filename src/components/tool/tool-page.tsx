@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Cloud, Laptop } from 'lucide-react';
 
 import JsonLd from '@/components/JsonLd';
 import { ToolGuide } from '@/components/tool/tool-guide';
+import { Message } from '@/components/tool/tool-ui';
+import { peekHandoff } from '@/lib/handoff';
 import { toolJsonLd } from '@/lib/seo';
-import { SECTIONS, toolsIn, type Tool } from '@/lib/tools';
+import { getTool, SECTIONS, toolsIn, type Tool, type ToolId } from '@/lib/tools';
 
 const PROCESSING_COPY = {
   browser: { icon: Laptop, label: 'Runs in your browser — nothing is uploaded' },
@@ -11,6 +14,23 @@ const PROCESSING_COPY = {
 } as const;
 
 /** Page frame for every tool: section accent, header and structured data. */
+/**
+ * Says where the file came from when a result was chained in. Keyed by tool so
+ * it is read afresh on every tool page, before the drop zone claims the files.
+ */
+function HandoffBanner() {
+  const [from, setFrom] = useState<ToolId | null>(() => peekHandoff()?.from ?? null);
+  const source = from ? getTool(from) : null;
+  if (!source) return null;
+  return (
+    <div className="mb-6">
+      <Message tone="info" onDismiss={() => setFrom(null)}>
+        Using the result from {source.shortTitle}. Still in this tab — nothing was uploaded.
+      </Message>
+    </div>
+  );
+}
+
 export function ToolPage({ tool, children }: { tool: Tool; children: React.ReactNode }) {
   const Icon = tool.icon;
   const index = toolsIn(tool.section).findIndex((item) => item.id === tool.id) + 1;
@@ -46,6 +66,7 @@ export function ToolPage({ tool, children }: { tool: Tool; children: React.React
         </p>
       </header>
       <div className="animate-in slide-in-from-bottom-2 delay-100 duration-500 fill-mode-both">
+        <HandoffBanner key={tool.id} />
         {children}
       </div>
       <ToolGuide tool={tool} />

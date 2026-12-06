@@ -9,9 +9,12 @@ import {
 } from 'lucide-react';
 
 import { Mite, MiteStage } from '@/components/shell/mite';
+import { NextTools } from '@/components/tool/next-tools';
 import { Button } from '@/components/ui/button';
 import type { JobState } from '@/hooks/use-job';
 import { formatBytes } from '@/lib/format';
+import type { Handable } from '@/lib/handoff';
+import type { ToolId } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
 /**
@@ -310,6 +313,7 @@ export function ResultPanel({
   downloadLabel = 'Download',
   onStartOver,
   startOverLabel = 'Start over',
+  next,
 }: {
   title: string;
   children?: React.ReactNode;
@@ -317,6 +321,8 @@ export function ResultPanel({
   downloadLabel?: string;
   onStartOver: () => void;
   startOverLabel?: string;
+  /** Send this result to another tool without downloading and re-uploading. */
+  next?: { from: ToolId; files: Handable[] | (() => Handable[]) };
 }) {
   const doneLine = useDoneLine();
   return (
@@ -338,6 +344,7 @@ export function ResultPanel({
           {downloadLabel}
         </Button>
       )}
+      {next && <NextTools from={next.from} files={next.files} />}
       <Button variant="ghost" block className="mt-2" onClick={onStartOver}>
         <RotateCcw />
         {startOverLabel}

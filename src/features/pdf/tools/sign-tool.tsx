@@ -24,6 +24,7 @@ import { addOverlaysToFile, getPageSize } from "@/features/pdf/lib/engine";
 import { centeredBox } from "@/features/pdf/lib/overlay-geometry";
 import { useJob } from "@/hooks/use-job";
 import { downloadFile, type OutputFile } from "@/lib/download";
+import { fileFromOutput } from "@/lib/handoff";
 import { baseName, plural } from "@/lib/format";
 import { getTool } from "@/lib/tools";
 
@@ -178,6 +179,7 @@ export function SignTool() {
       title="Your signed PDF is ready"
       onDownload={() => downloadFile(result)}
       onStartOver={documentsApi.clear}
+      next={{ from: tool.id, files: () => [fileFromOutput(result)] }}
     >
       <FileRow
         name={result.name}

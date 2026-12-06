@@ -43,6 +43,7 @@ import {
   type PdfDocument,
 } from "@/features/pdf/hooks/use-pdf-documents";
 import { downloadFile, type OutputFile } from "@/lib/download";
+import { fileFromOutput } from "@/lib/handoff";
 import { formatBytes, plural } from "@/lib/format";
 import { mergeFiles } from "@/features/pdf/lib/engine";
 import { getTool } from "@/lib/tools";
@@ -186,6 +187,11 @@ export function MergeTool() {
           onStartOver={() => {
             job.reset();
             documents.clear();
+          }}
+          next={{
+            from: tool.id,
+            files: () =>
+              job.state.status === "done" ? [fileFromOutput(job.state.result)] : [],
           }}
         >
           <FileRow
