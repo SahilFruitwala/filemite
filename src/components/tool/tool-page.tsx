@@ -14,13 +14,28 @@ const PROCESSING_COPY = {
 } as const;
 
 /** Page frame for every tool: section accent, header and structured data. */
+/**
+ * Says where the file came from when a result was chained in. Keyed by tool so
+ * it is read afresh on every tool page, before the drop zone claims the files.
+ */
+function HandoffBanner() {
+  const [from, setFrom] = useState<ToolId | null>(() => peekHandoff()?.from ?? null);
+  const source = from ? getTool(from) : null;
+  if (!source) return null;
+  return (
+    <div className="mb-6">
+      <Message tone="info" onDismiss={() => setFrom(null)}>
+        Using the result from {source.shortTitle}. Still in this tab — nothing was uploaded.
+      </Message>
+    </div>
+  );
+}
+
 export function ToolPage({ tool, children }: { tool: Tool; children: React.ReactNode }) {
   const Icon = tool.icon;
   const index = toolsIn(tool.section).findIndex((item) => item.id === tool.id) + 1;
   const processing = PROCESSING_COPY[tool.processing];
   const ProcessingIcon = processing.icon;
-  const [handoffFrom, setHandoffFrom] = useState<ToolId | null>(() => peekHandoff()?.from ?? null);
-  const source = handoffFrom ? getTool(handoffFrom) : null;
 
   return (
     <div
@@ -51,13 +66,7 @@ export function ToolPage({ tool, children }: { tool: Tool; children: React.React
         </p>
       </header>
       <div className="animate-in slide-in-from-bottom-2 delay-100 duration-500 fill-mode-both">
-        {source && (
-          <div className="mb-6">
-            <Message tone="info" onDismiss={() => setHandoffFrom(null)}>
-              Using the result from {source.shortTitle}. Still in this tab — nothing was uploaded.
-            </Message>
-          </div>
-        )}
+        <HandoffBanner key={tool.id} />
         {children}
       </div>
       <ToolGuide tool={tool} />

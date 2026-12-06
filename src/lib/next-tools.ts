@@ -44,12 +44,14 @@ function pipelineFor(kind: FileKind): ToolId[] {
   return [];
 }
 
-function looksLikeGif(file: File) {
-  return /gif/i.test(`${file.type} ${file.name}`);
+type FileInfo = Pick<File, 'name' | 'type'>;
+
+function looksLikeGif(file: FileInfo) {
+  return file.type === 'image/gif' || /\.gif$/i.test(file.name);
 }
 
 /** Tools to offer after this result, excluding the tool that produced it. */
-export function nextTools(files: File[], current: ToolId): { primary: Tool[]; more: Tool[] } {
+export function nextTools(files: FileInfo[], current: ToolId): { primary: Tool[]; more: Tool[] } {
   if (!files.length) return { primary: [], more: [] };
   const kinds = new Set(files.map(fileKind));
   if (kinds.size !== 1) return { primary: [], more: [] };

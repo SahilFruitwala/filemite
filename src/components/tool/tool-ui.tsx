@@ -13,6 +13,7 @@ import { NextTools } from '@/components/tool/next-tools';
 import { Button } from '@/components/ui/button';
 import type { JobState } from '@/hooks/use-job';
 import { formatBytes } from '@/lib/format';
+import type { Handable } from '@/lib/handoff';
 import type { ToolId } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -321,7 +322,7 @@ export function ResultPanel({
   onStartOver: () => void;
   startOverLabel?: string;
   /** Send this result to another tool without downloading and re-uploading. */
-  next?: { from: ToolId; files: File[] | (() => File[]) };
+  next?: { from: ToolId; files: Handable[] | (() => Handable[]) };
 }) {
   const doneLine = useDoneLine();
   return (

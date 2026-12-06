@@ -36,4 +36,20 @@ test.describe('tool chaining', () => {
     await expect(page.getByText('grey.webp')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Choose an image to resize' })).toHaveCount(0);
   });
+
+  test('a modified click leaves nothing behind for the next page', async ({ page }) => {
+    await page.goto('/image/resize');
+    await page.setInputFiles('input[type=file]', await greyImage(400, 300));
+    await page.getByRole('button', { name: 'Half size' }).click();
+    await page.getByRole('button', { name: 'Resize to 200×150' }).click();
+    await expect(page.getByRole('heading', { name: 'Resized to 200×150' })).toBeVisible();
+
+    const popup = page.context().waitForEvent('page');
+    await page.getByRole('link', { name: /Next: Compress/ }).click({ modifiers: ['ControlOrMeta'] });
+    await (await popup).close();
+
+    await page.goto('/image/convert');
+    await expect(page.getByText(/Using the result from/)).toHaveCount(0);
+    await expect(page.getByText('grey-200x150.jpg')).toHaveCount(0);
+  });
 });

@@ -72,3 +72,8 @@ test('from-images is labelled “To PDF” outside the PDF section', () => {
   expect(nextToolLabel(getTool('pdf-from-images'))).toBe('To PDF');
   expect(nextToolLabel(getTool('image-compress'))).toBe('Compress');
 });
+
+test('only real GIFs are treated as GIFs', () => {
+  const { primary } = nextTools([png('gift-card.png')], 'image-crop');
+  expect(primary.map((tool) => tool.id)).toContain('image-compress');
+});

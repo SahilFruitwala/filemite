@@ -693,7 +693,7 @@ const MULTI_ONLY_TOOLS: ToolId[] = ['image-collage', 'image-gif', 'pdf-merge'];
 export type FileKind = 'image' | 'pdf' | 'svg';
 
 /** Whether a file is an image, a PDF or an SVG, or null for anything else. */
-export function fileKind(file: File): FileKind | null {
+export function fileKind(file: Pick<File, 'name' | 'type'>): FileKind | null {
   const name = file.name.toLowerCase();
   if (file.type === 'application/pdf' || name.endsWith('.pdf')) return 'pdf';
   if (file.type === 'image/svg+xml' || name.endsWith('.svg')) return 'svg';

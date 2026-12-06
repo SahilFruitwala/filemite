@@ -3,12 +3,12 @@ import { Link } from '@tanstack/react-router';
 import { ChevronDown } from 'lucide-react';
 
 import { capture } from '@/lib/capture';
-import { handOff } from '@/lib/handoff';
+import { handOff, materialize, type Handable } from '@/lib/handoff';
 import { nextToolLabel, nextTools } from '@/lib/next-tools';
 import type { Tool, ToolId } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
-function resolve(files: File[] | (() => File[])) {
+function resolve(files: Handable[] | (() => Handable[])) {
   return typeof files === 'function' ? files() : files;
 }
 
@@ -22,7 +22,7 @@ export function NextTools({
   className,
 }: {
   from: ToolId;
-  files: File[] | (() => File[]);
+  files: Handable[] | (() => Handable[]);
   className?: string;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
@@ -30,9 +30,21 @@ export function NextTools({
   const { primary, more } = nextTools(resolved, from);
   if (!primary.length) return null;
 
-  const chain = (tool: Tool) => {
-    const payload = resolve(files);
-    handOff(payload, from);
+  const chain = (tool: Tool, event: React.MouseEvent) => {
+    // Ctrl/Cmd/Shift/Alt-click or a non-primary button opens another tab or
+    // window; the files must not wait here for an unrelated page to claim them.
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    const payload = materialize(resolve(files));
+    handOff(payload, from, tool.href);
     capture('tool_chained', { from, to: tool.id, file_count: payload.length });
   };
 
@@ -81,7 +93,7 @@ function ChainChip({
   compact,
 }: {
   tool: Tool;
-  onChain: (tool: Tool) => void;
+  onChain: (tool: Tool, event: React.MouseEvent) => void;
   compact?: boolean;
 }) {
   const label = nextToolLabel(tool);
@@ -91,7 +103,7 @@ function ChainChip({
       to={tool.href}
       data-section={tool.section}
       aria-label={`Next: ${label}. The file stays in this tab.`}
-      onClick={() => onChain(tool)}
+      onClick={(event: React.MouseEvent) => onChain(tool, event)}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-lg border-2 border-ink bg-card font-medium whitespace-nowrap shadow-pop-sm transition-[transform,box-shadow,background-color] hover:-translate-x-px hover:-translate-y-px hover:bg-muted hover:shadow-pop active:translate-x-0.5 active:translate-y-0.5 active:shadow-none',
         compact ? 'h-8 px-2.5 text-xs' : 'h-9 px-2.5 text-[13px]',
