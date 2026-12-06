@@ -18,20 +18,25 @@ export const sitemapRoutes: { path: string; changefreq: string; priority: string
   { path: '/terms', changefreq: 'monthly', priority: '0.3' },
 ];
 
-export const Route = createFileRoute('/sitemap.xml')({
-  server: {
-    handlers: {
-      GET: () => {
-        const urls = sitemapRoutes
-          .map(
-            ({ path, changefreq, priority }) => `  <url>
+/** The sitemap document, built from `sitemapRoutes`. */
+export function sitemapXml(): string {
+  const urls = sitemapRoutes
+    .map(
+      ({ path, changefreq, priority }) => `  <url>
     <loc>${SITE_URL}${path}</loc>
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
   </url>`,
-          )
-          .join('\n');
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`;
+    )
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`;
+}
+
+export const Route = createFileRoute('/sitemap.xml')({
+  server: {
+    handlers: {
+      GET: () => {
+        const xml = sitemapXml();
         return new Response(xml, {
           headers: { 'Content-Type': 'application/xml', 'Cache-Control': 'public, max-age=3600' },
         });

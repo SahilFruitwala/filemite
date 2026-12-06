@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { capture } from '@/lib/capture';
+import { captureToolError } from '@/lib/tool-error';
 import {
   ChevronDown,
   Download,
@@ -205,6 +206,7 @@ export function CompressTool() {
           capture("image_compression_failed", {
             compression_level: settings.level,
           });
+          captureToolError("image_compress", "process", error, item.file.size);
           // Out of quota: the rest of the batch would fail the same way, so don't send it.
           if (isQuotaError(error)) {
             quotaMessage = error.message;

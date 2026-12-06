@@ -32,6 +32,9 @@ jobs:
       # Build first: it generates src/routeTree.gen.ts, which typechecking needs.
       - run: pnpm build
 
+      # Entry JS and CSS must stay within their gzip budgets.
+      - run: node scripts/check-bundle-size.mjs
+
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test

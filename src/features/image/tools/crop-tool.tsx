@@ -1,4 +1,5 @@
 import { capture } from '@/lib/capture';
+import { captureToolError } from '@/lib/tool-error';
 import { useEffect, useState } from 'react';
 import smartcrop from 'smartcrop';
 import { Download, Loader2 } from 'lucide-react';
@@ -110,6 +111,7 @@ export function CropTool() {
       (reason: unknown) => {
         if (cancelled) return;
         capture('image_crop_failed');
+        captureToolError('image_crop', 'process', reason, file.size);
         setOutput({
           key,
           crops: [],

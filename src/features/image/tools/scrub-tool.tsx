@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ImagePreview, SingleImageWorkspace } from '@/features/image/components/image-workspace';
 import { postImageForm } from '@/features/image/lib/api';
 import { scrubInBrowser } from '@/features/image/lib/browser-image';
-import { extensionFor, stem, useObjectUrl } from '@/features/image/lib/files';
+import { extensionFor, isLargeImage, LARGE_IMAGE_HINT, stem, useObjectUrl } from '@/features/image/lib/files';
 import {
   ProcessingModeField,
   acceptFor,
@@ -73,7 +73,7 @@ export function ScrubTool() {
   const scrub = (target: File) =>
     job.run(async () => {
       const blob =
-        mode === 'browser'
+        mode === 'browser' || isLargeImage(target)
           ? await scrubInBrowser(target)
           : await postImageForm(
               '/api/image/scrub',
@@ -103,7 +103,7 @@ export function ScrubTool() {
   }, [file]);
 
   const add = (files: File[]) => {
-    const { accepted, notice: problem } = partitionForMode(files.slice(0, 1), mode);
+    const { accepted, notice: problem } = partitionForMode(files.slice(0, 1), mode, { large: true });
     setNotice(problem);
     if (!accepted[0]) return;
     setFile(accepted[0]);
@@ -129,7 +129,7 @@ export function ScrubTool() {
       file={file}
       previewUrl={previewUrl}
       accept={acceptFor(mode)}
-      hint={hintFor(mode)}
+      hint={mode === 'server' ? LARGE_IMAGE_HINT : hintFor(mode)}
       notice={notice}
       onFiles={add}
       onClear={clear}

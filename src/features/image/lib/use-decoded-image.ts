@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { loadImage } from '@/features/image/lib/files';
+import { captureToolError } from '@/lib/tool-error';
 import { MAX_CANVAS_PIXELS } from '@/features/image/lib/canvas';
 
 type Decoded = { url: string; image: HTMLImageElement | null; error: string | null };
@@ -29,6 +30,7 @@ export function useDecodedImage(url: string | null) {
       },
       (reason: unknown) => {
         if (cancelled) return;
+        captureToolError('image', 'decode', reason);
         setState({
           url,
           image: null,

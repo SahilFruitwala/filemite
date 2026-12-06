@@ -1,3 +1,4 @@
+import { captureToolError } from '@/lib/tool-error';
 import { useEffect, useRef, useState } from 'react';
 
 import { MAX_CANVAS_PIXELS } from '@/features/image/lib/canvas';
@@ -29,14 +30,16 @@ export function useDecodedImages(items: { id: string; file: File }[]) {
             },
           }));
         },
-        (reason: unknown) =>
+        (reason: unknown) => {
+          captureToolError('image', 'decode', reason, file.size);
           setEntries((all) => ({
             ...all,
             [id]: {
               image: null,
               error: reason instanceof Error ? `“${file.name}”: ${reason.message}` : `“${file.name}” couldn’t be read.`,
             },
-          })),
+          }));
+        },
       ).finally(() => URL.revokeObjectURL(url));
     }
   }, [items]);

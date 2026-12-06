@@ -36,7 +36,7 @@ export function SiteHeader() {
         <Link
           to="/"
           className="group flex items-center gap-2 justify-self-start rounded-md"
-          aria-label="Home"
+          aria-label="Filemite home"
         >
           <LogoMark />
           <span className="max-[359px]:hidden">

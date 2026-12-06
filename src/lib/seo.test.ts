@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
+import { sitemapXml } from '@/routes/sitemap[.]xml';
 import { llmsFullTxt, llmsTxt } from '@/routes/llms[.]txt';
 import { robotsTxt } from '@/routes/robots[.]txt';
 import {
@@ -23,6 +27,19 @@ describe('tool content', () => {
       expect(content.steps.length, tool.id).toBeGreaterThanOrEqual(3);
       expect(content.faqs.length, tool.id).toBeGreaterThanOrEqual(2);
       expect(content.summary.length, tool.id).toBeGreaterThan(80);
+    }
+  });
+});
+
+describe('tool registry', () => {
+  const routesDir = path.resolve(__dirname, '../routes');
+
+  it('has a route file for every tool and lists it in the sitemap output', () => {
+    const xml = sitemapXml();
+    for (const tool of tools) {
+      const file = path.join(routesDir, ...tool.href.split('/').filter(Boolean)) + '.tsx';
+      expect(existsSync(file), `${tool.id}: ${file}`).toBe(true);
+      expect(xml, tool.id).toContain(`<loc>${SITE_URL}${tool.href}</loc>`);
     }
   });
 });

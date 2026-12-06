@@ -1,4 +1,5 @@
 import { capture } from '@/lib/capture';
+import { captureToolError } from '@/lib/tool-error';
 import { useCallback, useRef, useState } from 'react';
 
 export type JobState<T> =
@@ -32,7 +33,10 @@ export function useJob<T>(tool?: string) {
       if (tool) capture(`${tool}_completed`, { time_ms: Math.round(performance.now() - startedAt) });
       if (id === runId.current) setState({ status: 'done', result });
     } catch (error) {
-      if (tool) capture(`${tool}_failed`, { time_ms: Math.round(performance.now() - startedAt) });
+      if (tool) {
+        capture(`${tool}_failed`, { time_ms: Math.round(performance.now() - startedAt) });
+        captureToolError(tool, 'process', error);
+      }
       if (id === runId.current) {
         setState({
           status: 'error',

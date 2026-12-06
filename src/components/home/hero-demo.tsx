@@ -188,6 +188,7 @@ export function HeroDemo() {
           accept={PICK_ACCEPT}
           multiple
           tabIndex={-1}
+          aria-label="Choose files"
           className="sr-only"
           onChange={(event) => {
             pick(Array.from(event.target.files ?? []));
@@ -210,7 +211,6 @@ export function HeroDemo() {
               event.dataTransfer.effectAllowed = 'move';
             }}
             onClick={() => feed(file)}
-            aria-label={`Compress the sample file ${file.name}`}
             className={cn(
               'sticker flex animate-in zoom-in-50 fade-in fill-mode-both cursor-grab items-center gap-2 rounded-xl bg-card p-2 pr-3 text-left duration-300 active:cursor-grabbing disabled:opacity-50',
               TILTS[i % TILTS.length],
@@ -223,6 +223,7 @@ export function HeroDemo() {
               <span className="block font-mono text-[10px] text-muted-foreground">
                 {formatBytes(file.bytes)}
               </span>
+              <span className="sr-only">, sample file: tap to compress</span>
             </span>
           </button>
         ))}
@@ -400,7 +401,6 @@ function AddFiles({ onClick, className }: { onClick: () => void; className?: str
     <button
       type="button"
       onClick={onClick}
-      aria-label="Choose images or PDFs"
       className={cn(
         'sticker inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-foreground transition-transform hover:-rotate-2',
         className,

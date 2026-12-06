@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { SingleImageWorkspace } from '@/features/image/components/image-workspace';
 import { postImageForm } from '@/features/image/lib/api';
 import { faviconsInBrowser } from '@/features/image/lib/browser-image';
-import { useImageSize, useObjectUrl } from '@/features/image/lib/files';
+import { isLargeImage, LARGE_IMAGE_HINT, useImageSize, useObjectUrl } from '@/features/image/lib/files';
 import {
   ProcessingModeField,
   acceptFor,
@@ -63,7 +63,7 @@ export function FaviconTool() {
   );
 
   const add = (files: File[]) => {
-    const { accepted, notice: problem } = partitionForMode(files.slice(0, 1), mode);
+    const { accepted, notice: problem } = partitionForMode(files.slice(0, 1), mode, { large: true });
     setNotice(problem);
     if (!accepted[0]) return;
     job.reset();
@@ -80,7 +80,7 @@ export function FaviconTool() {
     if (!file) return;
     void job.run(async () => {
       const zip =
-        mode === 'browser'
+        mode === 'browser' || isLargeImage(file)
           ? await faviconsInBrowser(file)
           : await postImageForm(
               '/api/image/favicon',
@@ -107,7 +107,7 @@ export function FaviconTool() {
       previewUrl={previewUrl}
       dimensions={natural}
       accept={acceptFor(mode)}
-      hint={hintFor(mode)}
+      hint={mode === 'server' ? LARGE_IMAGE_HINT : hintFor(mode)}
       notice={notice}
       onFiles={add}
       onClear={clear}

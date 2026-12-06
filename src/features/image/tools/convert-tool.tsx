@@ -1,4 +1,5 @@
 import { capture } from '@/lib/capture';
+import { captureToolError } from '@/lib/tool-error';
 import { useState } from 'react';
 import { Download, FileImage, ImageUp, Loader2, Trash2, X } from 'lucide-react';
 
@@ -15,7 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { isQuotaError, postImageForm, runQueue } from '@/features/image/lib/api';
 import { processInBrowser } from '@/features/image/lib/browser-image';
-import { extensionFor, stem, useObjectUrl } from '@/features/image/lib/files';
+import { extensionFor, isLargeImage, LARGE_IMAGE_HINT, stem, useObjectUrl } from '@/features/image/lib/files';
 import {
   ProcessingModeField,
   acceptFor,
@@ -81,7 +82,7 @@ export function ConvertTool() {
     setItems((current) => current.map((item) => (item.id === id ? { ...item, ...update } : item)));
 
   const add = (files: File[]) => {
-    const { accepted, notice: problems } = partitionForMode(files, mode);
+    const { accepted, notice: problems } = partitionForMode(files, mode, { large: true });
     const room = Math.max(0, MAX_IMAGE_BATCH - items.length);
     const taken = accepted.slice(0, room);
     const overflow = accepted.length - taken.length;
@@ -119,7 +120,7 @@ export function ConvertTool() {
       patch(item.id, { status: 'working' });
       try {
         const blob =
-          mode === 'browser'
+          mode === 'browser' || isLargeImage(item.file)
             ? await processInBrowser(item.file, { format: target, level, keepSize: true })
             : await postImageForm(
                 '/api/image/compress',
@@ -144,6 +145,7 @@ export function ConvertTool() {
         });
       } catch (error) {
         capture('image_convert_failed', { output_format: target });
+        captureToolError('image_convert', 'process', error, item.file.size);
         if (isQuotaError(error)) {
           quotaMessage = error.message;
           stop();
@@ -205,7 +207,7 @@ export function ConvertTool() {
           title={tool.emptyTitle}
           description={tool.emptyDescription}
           buttonLabel="Choose images"
-          hint={hintFor(mode)}
+          hint={mode === 'server' ? LARGE_IMAGE_HINT : hintFor(mode)}
           icon={ImageUp}
         />
         {notice && <Message tone="error">{notice}</Message>}

@@ -49,6 +49,7 @@ function HiddenInput({
     <input
       ref={inputRef}
       accept={accept}
+      aria-label="Choose files"
       className="sr-only"
       multiple={multiple}
       tabIndex={-1}

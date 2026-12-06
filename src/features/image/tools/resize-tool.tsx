@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { ImagePreview, SingleImageWorkspace } from '@/features/image/components/image-workspace';
 import { postImageForm } from '@/features/image/lib/api';
 import { processInBrowser } from '@/features/image/lib/browser-image';
-import { extensionFor, stem, useImageSize, useObjectUrl } from '@/features/image/lib/files';
+import { extensionFor, isLargeImage, LARGE_IMAGE_HINT, stem, useImageSize, useObjectUrl } from '@/features/image/lib/files';
 import {
   ProcessingModeField,
   acceptFor,
@@ -85,7 +85,7 @@ export function ResizeTool() {
   const upscaling = !!natural && valid && (w > natural.width || h > natural.height);
 
   const add = (files: File[]) => {
-    const { accepted, notice: problem } = partitionForMode(files.slice(0, 1), mode);
+    const { accepted, notice: problem } = partitionForMode(files.slice(0, 1), mode, { large: true });
     setNotice(problem);
     if (!accepted[0]) return;
     job.reset();
@@ -134,7 +134,7 @@ export function ResizeTool() {
     capture('image_resize_started', { fit, width: w, height: h, processing: mode });
     void job.run(async () => {
       const blob =
-        mode === 'browser'
+        mode === 'browser' || isLargeImage(file)
           ? await processInBrowser(file, { level: 'lossless', width: w, height: h, fit })
           : await postImageForm(
               '/api/image/compress',
@@ -180,7 +180,7 @@ export function ResizeTool() {
       previewUrl={previewUrl}
       dimensions={natural}
       accept={acceptFor(mode)}
-      hint={hintFor(mode)}
+      hint={mode === 'server' ? LARGE_IMAGE_HINT : hintFor(mode)}
       notice={notice}
       onFiles={add}
       onClear={clear}
