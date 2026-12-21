@@ -1,7 +1,14 @@
 /** Mapping quire failures to the errors the UI knows, as the MuPDF path did. */
-import { QuireError } from "@sahil_fruitwala/quire-pdf";
+import { Pdf, QuireError } from "@sahil_fruitwala/quire-pdf";
 
-import { invalidPdfError, isOutOfMemory, PdfError, passwordError, tooLargeError } from "./errors";
+import {
+  invalidPdfError,
+  isOutOfMemory,
+  noPagesError,
+  PdfError,
+  passwordError,
+  tooLargeError,
+} from "./errors";
 import type { PdfSource } from "./types";
 
 /** What went wrong opening `source`: a password, a damaged file, a file too big for the browser. */
@@ -23,4 +30,20 @@ export function workFailure(error: unknown): unknown {
   if (error instanceof QuireError && error.code.startsWith("limit:")) return tooLargeError();
   if (isOutOfMemory(error)) return tooLargeError();
   return error;
+}
+
+/** Opens `source` as a PDF with at least one page, or throws the error the UI shows for it. */
+export function openSource(source: PdfSource): Pdf {
+  let pdf: Pdf;
+  try {
+    // "pdf", not "auto": quire would otherwise open images and comic archives as documents.
+    pdf = Pdf.open(source.bytes, { password: source.password, format: "pdf" });
+  } catch (error) {
+    throw openFailure(error, source);
+  }
+  if (pdf.pageCount < 1) {
+    pdf.free();
+    throw noPagesError();
+  }
+  return pdf;
 }

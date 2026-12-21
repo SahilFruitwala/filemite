@@ -1,14 +1,14 @@
 /**
  * PDF operations built on MuPDF. Runs inside the engine Web Worker in the
  * browser, and directly under Node/Bun for tests. Page indices are 0-based.
- * Merge, split, extract and organize now run on quire (see pages.ts), and so
- * do images to PDF and pages to images (convert.ts); their option types are
+ * Only compression is still here. Merge, split, extract and organize run on
+ * quire (see pages.ts), and so do images to PDF and pages to images
+ * (convert.ts) and the marks and redaction of edit.ts; their option types are
  * still exported from here, where the protocol finds them.
  */
 import * as mupdf from "mupdf";
 
 export { getPageCount, openPdf, PdfError } from "./document";
-export { addOverlays, getPageSize, redactAreas } from "./edit";
 export type { RenderImageOptions } from "./convert";
 export type { MergeOptions, PageEdit } from "./pages";
 export { compressPdf, compressToTarget, type CompressStats, type TargetResult } from "./compress";

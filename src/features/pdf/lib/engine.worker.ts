@@ -20,17 +20,19 @@ type Handlers<Ops extends EngineOp> = { [Op in Ops]: Handler<Op> };
 type ViewerOp = "open" | "render" | "pageSize" | "close";
 type PageOp = "merge" | "split" | "extract" | "organize";
 type ConvertOp = "imagesToPdf" | "renderImages";
-type JobOp = Exclude<EngineOp, ViewerOp | PageOp | ConvertOp>;
+type EditOp = "overlay" | "redact";
+type JobOp = Exclude<EngineOp, ViewerOp | PageOp | ConvertOp | EditOp>;
 
 /**
- * Which engine runs each op. Viewing, page operations and conversion go
- * through quire; the rest is still MuPDF while the migration is under way.
+ * Which engine runs each op. Viewing, page operations, conversion and
+ * editing go through quire; compression is still MuPDF while the migration
+ * is under way.
  * Both engines load lazily (their WASM is several MB), and a worker preloads
  * what its role needs: the preview worker never pays for MuPDF, the jobs
  * worker loads both. The two share no state: every op opens the bytes it is
  * sent. Rendering pages to images fetches fonts and CID maps on first use.
  */
-const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "convert" | "jobs"> = {
+const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "convert" | "edit" | "jobs"> = {
   open: "viewer",
   render: "viewer",
   pageSize: "viewer",
@@ -41,8 +43,8 @@ const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "convert" | "jobs"> = 
   organize: "pages",
   imagesToPdf: "convert",
   renderImages: "convert",
-  overlay: "jobs",
-  redact: "jobs",
+  overlay: "edit",
+  redact: "edit",
   compress: "jobs",
   compressToTarget: "jobs",
 };
@@ -53,6 +55,7 @@ const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "convert" | "jobs"> = 
 let viewerHandlers: Promise<Handlers<ViewerOp>> | undefined;
 let pageHandlers: Promise<Handlers<PageOp>> | undefined;
 let convertHandlers: Promise<Handlers<ConvertOp>> | undefined;
+let editHandlers: Promise<Handlers<EditOp>> | undefined;
 let jobHandlers: Promise<Handlers<JobOp>> | undefined;
 
 function loadViewerHandlers() {
@@ -104,6 +107,20 @@ function loadConvertHandlers() {
   return convertHandlers;
 }
 
+function loadEditHandlers() {
+  editHandlers ??= Promise.all([
+    import("./edit"),
+    import("@sahil_fruitwala/quire-pdf/quire_bg.wasm?url"),
+  ]).then(([{ createEditOps }, { default: wasm }]) => {
+    const edit = createEditOps(wasm);
+    return {
+      overlay: ({ source, overlays }) => edit.overlay(source, overlays),
+      redact: ({ source, boxes }) => edit.redact(source, boxes),
+    };
+  });
+  return editHandlers;
+}
+
 function loadJobHandlers() {
   // mozjpeg is optional: if it fails to load, compression falls back to MuPDF's JPEG encoder.
   jobHandlers ??= Promise.all([
@@ -117,14 +134,7 @@ function loadJobHandlers() {
 
 type Operations = typeof import("./operations");
 
-const createJobHandlers = ({
-  addOverlays,
-  compressPdf,
-  compressToTarget,
-  redactAreas,
-}: Operations): Handlers<JobOp> => ({
-  overlay: ({ source, overlays }) => addOverlays(source, overlays),
-  redact: ({ source, boxes }) => redactAreas(source, boxes),
+const createJobHandlers = ({ compressPdf, compressToTarget }: Operations): Handlers<JobOp> => ({
   compress: ({ source, options }, progress) => compressPdf(source, options, progress),
   compressToTarget: ({ source, targetBytes, grayscale }, progress) =>
     compressToTarget(source, targetBytes, grayscale, progress),
@@ -136,6 +146,7 @@ else {
   loadJobHandlers().catch(() => {});
   loadPageHandlers().catch(() => {});
   loadConvertHandlers().catch(() => {});
+  loadEditHandlers().catch(() => {});
 }
 
 function collectTransfers(value: unknown, out: Transferable[] = []): Transferable[] {
@@ -164,7 +175,9 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         ? loadPageHandlers()
         : engine === "convert"
           ? loadConvertHandlers()
-          : loadJobHandlers());
+          : engine === "edit"
+            ? loadEditHandlers()
+            : loadJobHandlers());
     handler = (handlers as Record<string, typeof handler>)[op];
   } catch (error) {
     console.error(error);

@@ -9,8 +9,8 @@
  */
 import init, { Pdf } from "@sahil_fruitwala/quire-pdf";
 
-import { noPagesError, PdfError } from "./errors";
-import { openFailure, workFailure } from "./quire-errors";
+import { PdfError } from "./errors";
+import { openSource, workFailure } from "./quire-errors";
 import type { PdfSource } from "./types";
 
 export type MergeOptions = {
@@ -143,21 +143,6 @@ export function createPageOps(wasm?: string): PageOps {
       }
     },
   };
-}
-
-function openSource(source: PdfSource): Pdf {
-  let pdf: Pdf;
-  try {
-    // "pdf", not "auto": quire would otherwise open images and comic archives as documents.
-    pdf = Pdf.open(source.bytes, { password: source.password, format: "pdf" });
-  } catch (error) {
-    throw openFailure(error, source);
-  }
-  if (pdf.pageCount < 1) {
-    pdf.free();
-    throw noPagesError();
-  }
-  return pdf;
 }
 
 /** The bookmark for a whole file: its name without ".pdf". */

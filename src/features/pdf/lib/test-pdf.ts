@@ -1,10 +1,6 @@
 /** Test helper: builds small PDFs where page `i` is `100 + i` points wide. */
 import * as mupdf from "mupdf";
 
-import { makePng } from "./test-images";
-
-export { makePng };
-
 export function makePdf(pageCount: number, options: { password?: string } = {}): Uint8Array {
   const doc = new mupdf.PDFDocument();
   try {
@@ -57,85 +53,6 @@ export function makePdfWithImage(image: Uint8Array): Uint8Array {
     );
     doc.insertPage(-1, page);
     return doc.saveToBuffer("").asUint8Array().slice();
-  } finally {
-    doc.destroy();
-  }
-}
-
-/** A PDF whose pages each say "Secret <n>" in Helvetica, so text extraction and redaction can be checked. */
-export function makeTextPdf(
-  pageCount: number,
-  options: { rotate?: 0 | 90 | 180 | 270; origin?: [number, number] } = {}
-): Uint8Array {
-  const doc = new mupdf.PDFDocument();
-  try {
-    const fonts = doc.newDictionary();
-    fonts.put("F1", doc.addSimpleFont(new mupdf.Font("Helvetica"), "Latin"));
-    const resources = doc.newDictionary();
-    resources.put("Font", fonts);
-    const [ox, oy] = options.origin ?? [0, 0];
-    for (let i = 0; i < pageCount; i++) {
-      const page = doc.addPage(
-        [ox, oy, ox + 300, oy + 400],
-        options.rotate ?? 0,
-        doc.addObject(resources),
-        `BT /F1 24 Tf ${ox + 50} ${oy + 300} Td (Secret ${i + 1}) Tj ET`
-      );
-      doc.insertPage(-1, page);
-    }
-    return doc.saveToBuffer("").asUint8Array().slice();
-  } finally {
-    doc.destroy();
-  }
-}
-
-/** All text on each page, for asserting what survives an edit. */
-export function pageTexts(bytes: Uint8Array): string[] {
-  const doc = new mupdf.PDFDocument(bytes);
-  try {
-    return Array.from({ length: doc.countPages() }, (_, i) => {
-      const page = doc.loadPage(i);
-      try {
-        return page.toStructuredText("").asText().trim();
-      } finally {
-        page.destroy();
-      }
-    });
-  } finally {
-    doc.destroy();
-  }
-}
-
-/** Renders a page to a small RGB pixmap and reports how many pixels are not white. */
-export function inkedPixels(
-  bytes: Uint8Array,
-  pageIndex: number,
-  region?: [number, number, number, number]
-): number {
-  const doc = new mupdf.PDFDocument(bytes);
-  try {
-    const page = doc.loadPage(pageIndex);
-    try {
-      const pixmap = page.toPixmap(mupdf.Matrix.identity, mupdf.ColorSpace.DeviceRGB, false, true);
-      try {
-        const width = pixmap.getWidth();
-        const height = pixmap.getHeight();
-        const samples = pixmap.getPixels();
-        const [rx0, ry0, rx1, ry1] = region ?? [0, 0, width, height];
-        let count = 0;
-        for (let y = ry0; y < Math.min(ry1, height); y++) {
-          for (let x = rx0; x < Math.min(rx1, width); x++) {
-            const i = (y * width + x) * 3;
-            if (samples[i] < 250 || samples[i + 1] < 250 || samples[i + 2] < 250) count++;
-          }
-        }
-        return count;
-      } finally {
-        pixmap.destroy();
-      }
-    } finally {
-      page.destroy();
-    }
   } finally {
     doc.destroy();
   }
