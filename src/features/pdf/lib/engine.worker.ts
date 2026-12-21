@@ -18,24 +18,25 @@ type Handler<Op extends EngineOp> = (
 type Handlers<Ops extends EngineOp> = { [Op in Ops]: Handler<Op> };
 
 type ViewerOp = "open" | "render" | "pageSize" | "close";
-type JobOp = Exclude<EngineOp, ViewerOp>;
+type PageOp = "merge" | "split" | "extract" | "organize";
+type JobOp = Exclude<EngineOp, ViewerOp | PageOp>;
 
 /**
- * Which engine runs each op. Viewing goes through quire; the rest is still
- * MuPDF while the migration is under way. Both engines load lazily (their
- * WASM is several MB), and a worker preloads the one its role needs, so the
- * preview worker never pays for MuPDF and the jobs worker never for quire.
- * The two share no state: every MuPDF op opens the bytes it is sent.
+ * Which engine runs each op. Viewing and page operations go through quire;
+ * the rest is still MuPDF while the migration is under way. Both engines load
+ * lazily (their WASM is several MB), and a worker preloads what its role
+ * needs: the preview worker never pays for MuPDF, the jobs worker loads both.
+ * The two share no state: every op opens the bytes it is sent.
  */
-const ENGINE_OF_OP: Record<EngineOp, "viewer" | "jobs"> = {
+const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "jobs"> = {
   open: "viewer",
   render: "viewer",
   pageSize: "viewer",
   close: "viewer",
-  merge: "jobs",
-  split: "jobs",
-  extract: "jobs",
-  organize: "jobs",
+  merge: "pages",
+  split: "pages",
+  extract: "pages",
+  organize: "pages",
   imagesToPdf: "jobs",
   renderImages: "jobs",
   overlay: "jobs",
@@ -48,6 +49,7 @@ const ENGINE_OF_OP: Record<EngineOp, "viewer" | "jobs"> = {
 // initialises its WASM with a top-level await, so the listener is registered
 // first and the engines are loaded lazily behind it.
 let viewerHandlers: Promise<Handlers<ViewerOp>> | undefined;
+let pageHandlers: Promise<Handlers<PageOp>> | undefined;
 let jobHandlers: Promise<Handlers<JobOp>> | undefined;
 
 function loadViewerHandlers() {
@@ -68,6 +70,22 @@ function loadViewerHandlers() {
   return viewerHandlers;
 }
 
+function loadPageHandlers() {
+  pageHandlers ??= Promise.all([
+    import("./pages"),
+    import("@sahil_fruitwala/quire-pdf/quire_bg.wasm?url"),
+  ]).then(([{ createPageOps }, { default: wasm }]) => {
+    const pages = createPageOps(wasm);
+    return {
+      merge: ({ sources, options }, progress) => pages.merge(sources, options, progress),
+      split: ({ source, groups }, progress) => pages.split(source, groups, progress),
+      extract: ({ source, pages: selection }) => pages.extract(source, selection),
+      organize: ({ source, edits }) => pages.organize(source, edits),
+    };
+  });
+  return pageHandlers;
+}
+
 function loadJobHandlers() {
   // mozjpeg is optional: if it fails to load, compression falls back to MuPDF's JPEG encoder.
   jobHandlers ??= Promise.all([
@@ -85,18 +103,10 @@ const createJobHandlers = ({
   addOverlays,
   compressPdf,
   compressToTarget,
-  extractPages,
   imagesToPdf,
-  mergePdfs,
-  organizePages,
   redactAreas,
   renderPagesToImages,
-  splitPdf,
 }: Operations): Handlers<JobOp> => ({
-  merge: ({ sources, options }, progress) => mergePdfs(sources, options, progress),
-  split: ({ source, groups }, progress) => splitPdf(source, groups, progress),
-  extract: ({ source, pages }) => extractPages(source, pages),
-  organize: ({ source, edits }) => organizePages(source, edits),
   imagesToPdf: ({ images, options }, progress) => imagesToPdf(images, options, progress),
   renderImages: ({ source, pages, options }, progress) =>
     renderPagesToImages(source, pages, options, progress),
@@ -109,7 +119,10 @@ const createJobHandlers = ({
 
 // The worker's role is its name (see engine.ts).
 if (self.name.endsWith("preview")) loadViewerHandlers().catch(() => {});
-else loadJobHandlers().catch(() => {});
+else {
+  loadJobHandlers().catch(() => {});
+  loadPageHandlers().catch(() => {});
+}
 
 function collectTransfers(value: unknown, out: Transferable[] = []): Transferable[] {
   if (value instanceof Uint8Array) {
@@ -130,7 +143,12 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
   const { id, op, args } = event.data;
   let handler: (args: unknown, progress: Progress) => unknown;
   try {
-    const handlers = await (ENGINE_OF_OP[op] === "viewer" ? loadViewerHandlers() : loadJobHandlers());
+    const engine = ENGINE_OF_OP[op];
+    const handlers = await (engine === "viewer"
+      ? loadViewerHandlers()
+      : engine === "pages"
+        ? loadPageHandlers()
+        : loadJobHandlers());
     handler = (handlers as Record<string, typeof handler>)[op];
   } catch (error) {
     console.error(error);

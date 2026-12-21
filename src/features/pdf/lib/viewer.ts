@@ -14,19 +14,12 @@ import init, {
   PdfRef,
   PdfStream,
   type PdfValue,
-  QuireError,
   registerCidMaps,
   registerFonts,
 } from "@sahil_fruitwala/quire-pdf";
 
-import {
-  invalidPdfError,
-  isOutOfMemory,
-  noPagesError,
-  PdfError,
-  passwordError,
-  tooLargeError,
-} from "./errors";
+import { noPagesError, PdfError } from "./errors";
+import { openFailure } from "./quire-errors";
 import type { PdfSource } from "./types";
 
 export type CjkSlot = Extract<FontSlot, `cjk-${string}`>;
@@ -169,19 +162,6 @@ export function createViewer(assets: ViewerAssets): Viewer {
     doc.cjkChecked.add(pageIndex);
     return [...unembeddedCjkSlots(doc.pdf, pageIndex)].filter((slot) => !cjkFonts.has(slot));
   }
-}
-
-/** Maps a quire failure to the errors the UI knows, as the MuPDF path does. */
-function openFailure(error: unknown, source: PdfSource): PdfError {
-  if (error instanceof QuireError) {
-    if (error.code === "password") return passwordError(source);
-    if (error.code.startsWith("limit:")) return tooLargeError();
-    if (error.code === "not-initialized" || error.code === "freed") {
-      return new PdfError("The PDF engine isn’t ready. Reload the page and try again.", "unknown");
-    }
-  }
-  if (isOutOfMemory(error)) return tooLargeError();
-  return invalidPdfError(source);
 }
 
 // ---------------------------------------------------------------------------

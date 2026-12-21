@@ -82,3 +82,36 @@ export function makeCjkPdf(
   file += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new TextEncoder().encode(file);
 }
+
+/** What a quire-opened output says about its pages, for asserting what an operation produced. */
+export function inspectPdf(bytes: Uint8Array, password?: string) {
+  const pdf = Pdf.open(bytes, { password, format: "pdf" });
+  try {
+    const pages = Array.from({ length: pdf.pageCount }, (_, index) => index);
+    return {
+      pageCount: pdf.pageCount,
+      /** Displayed widths, rounded: identifies which fixture pages a result contains. */
+      widths: pages.map((page) => Math.round(pdf.pageInfo(page).width)),
+      /** Clockwise rotation of each page, 0, 90, 180 or 270, inherited or not. */
+      rotations: pages.map((page) => pdf.pageInfo(page).rotate),
+      texts: pages.map((page) => pdf.pageText(page).trim()),
+      outline: pdf.outline,
+      metadata: pdf.metadata,
+      /** Link targets per page: a page number (0-based) or a URI. */
+      links: pages.map((page) => pdf.links(page).map((link) => link.page ?? link.uri)),
+      fieldNames: pdf.fields.map((field) => field.name),
+    };
+  } finally {
+    pdf.free();
+  }
+}
+
+/** True when the bytes are encrypted: quire opens them only with a password. */
+export function needsPassword(bytes: Uint8Array): boolean {
+  try {
+    Pdf.open(bytes, { format: "pdf" }).free();
+    return false;
+  } catch {
+    return true;
+  }
+}
