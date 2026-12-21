@@ -24,13 +24,11 @@ type EditOp = "overlay" | "redact";
 type JobOp = Exclude<EngineOp, ViewerOp | PageOp | ConvertOp | EditOp>;
 
 /**
- * Which engine runs each op. Viewing, page operations, conversion and
- * editing go through quire; compression is still MuPDF while the migration
- * is under way.
- * Both engines load lazily (their WASM is several MB), and a worker preloads
- * what its role needs: the preview worker never pays for MuPDF, the jobs
- * worker loads both. The two share no state: every op opens the bytes it is
- * sent. Rendering pages to images fetches fonts and CID maps on first use.
+ * Which handler set runs each op. Every op goes through quire, and each set
+ * loads lazily (quire's WASM is several MB). A worker preloads what its role
+ * needs: the preview worker only the viewer, the jobs worker everything else.
+ * They share no state: every op opens the bytes it is sent. Rendering pages
+ * to images fetches fonts and CID maps on first use.
  */
 const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "convert" | "edit" | "jobs"> = {
   open: "viewer",
@@ -49,9 +47,8 @@ const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "convert" | "edit" | "
   compressToTarget: "jobs",
 };
 
-// Messages that arrive before a listener exists are dropped, and MuPDF
-// initialises its WASM with a top-level await, so the listener is registered
-// first and the engines are loaded lazily behind it.
+// Messages that arrive before a listener exists are dropped, so the listener
+// is registered first and the engines are loaded lazily behind it.
 let viewerHandlers: Promise<Handlers<ViewerOp>> | undefined;
 let pageHandlers: Promise<Handlers<PageOp>> | undefined;
 let convertHandlers: Promise<Handlers<ConvertOp>> | undefined;
@@ -122,23 +119,19 @@ function loadEditHandlers() {
 }
 
 function loadJobHandlers() {
-  // mozjpeg is optional: if it fails to load, compression falls back to MuPDF's JPEG encoder.
   jobHandlers ??= Promise.all([
-    import("./operations"),
-    import("./jpeg-encoder")
-      .then((encoder) => encoder.loadJpegEncoder())
-      .catch((error) => console.warn("mozjpeg unavailable, using MuPDF JPEG", error)),
-  ]).then(([operations]) => createJobHandlers(operations));
+    import("./compress"),
+    import("@sahil_fruitwala/quire-pdf/quire_bg.wasm?url"),
+  ]).then(([{ createCompressOps }, { default: wasm }]) => {
+    const compress = createCompressOps(wasm);
+    return {
+      compress: ({ source, options }, progress) => compress.compress(source, options, progress),
+      compressToTarget: ({ source, targetBytes, grayscale }, progress) =>
+        compress.compressToTarget(source, targetBytes, grayscale, progress),
+    };
+  });
   return jobHandlers;
 }
-
-type Operations = typeof import("./operations");
-
-const createJobHandlers = ({ compressPdf, compressToTarget }: Operations): Handlers<JobOp> => ({
-  compress: ({ source, options }, progress) => compressPdf(source, options, progress),
-  compressToTarget: ({ source, targetBytes, grayscale }, progress) =>
-    compressToTarget(source, targetBytes, grayscale, progress),
-});
 
 // The worker's role is its name (see engine.ts).
 if (self.name.endsWith("preview")) loadViewerHandlers().catch(() => {});

@@ -1,22 +1,24 @@
 import { describe, expect, test } from "vitest";
 
-import { getPageCount, openPdf, PdfError } from "./document";
-import { renderPage } from "./operations";
+import { PdfError } from "./errors";
+import { openSource } from "./quire-errors";
 import { makePdf } from "./test-pdf";
+import { createViewer } from "./viewer";
+import { nodeAssets } from "./test-viewer";
 
 const source = (bytes: Uint8Array, extra: object = {}) => ({ bytes, ...extra });
 
-describe("openPdf", () => {
+describe("openSource", () => {
   test("opens a valid PDF", () => {
-    const doc = openPdf(source(makePdf(3)));
-    expect(getPageCount(doc)).toBe(3);
-    doc.destroy();
+    const doc = openSource(source(makePdf(3)));
+    expect(doc.pageCount).toBe(3);
+    doc.free();
   });
 
   test("rejects non-PDF bytes with an 'invalid' error naming the file", () => {
     const error = (() => {
       try {
-        openPdf(source(new TextEncoder().encode("not a pdf"), { name: "notes.pdf" }));
+        openSource(source(new TextEncoder().encode("not a pdf"), { name: "notes.pdf" }));
       } catch (e) {
         return e;
       }
@@ -28,21 +30,22 @@ describe("openPdf", () => {
 
   test("asks for a password, then accepts the right one and refuses a wrong one", () => {
     const locked = makePdf(2, { password: "s3cret" });
-    expect(() => openPdf(source(locked))).toThrow(expect.objectContaining({ code: "password" }));
-    expect(() => openPdf(source(locked, { password: "wrong" }))).toThrow(
+    expect(() => openSource(source(locked))).toThrow(expect.objectContaining({ code: "password" }));
+    expect(() => openSource(source(locked, { password: "wrong" }))).toThrow(
       expect.objectContaining({ code: "password", message: expect.stringContaining("Incorrect") }),
     );
-    const doc = openPdf(source(locked, { password: "s3cret" }));
-    expect(getPageCount(doc)).toBe(2);
-    doc.destroy();
+    const doc = openSource(source(locked, { password: "s3cret" }));
+    expect(doc.pageCount).toBe(2);
+    doc.free();
   });
 });
 
-describe("renderPage", () => {
-  test("renders a JPEG at the requested width", () => {
-    const doc = openPdf(source(makePdf(1)));
-    const jpeg = renderPage(doc, 0, 50);
-    doc.destroy();
+describe("render", () => {
+  test("renders a JPEG at the requested width", async () => {
+    const viewer = createViewer(nodeAssets().assets);
+    await viewer.open("doc", source(makePdf(1)));
+    const jpeg = await viewer.render("doc", 0, 50);
+    viewer.close("doc");
     expect([jpeg[0], jpeg[1]]).toEqual([0xff, 0xd8]);
   });
 });

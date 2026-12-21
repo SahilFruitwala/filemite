@@ -1,5 +1,5 @@
-// Kept free of engine imports (MuPDF, quire) so the worker can use it before
-// either engine loads, and so both engines report problems the same way.
+// Kept free of engine imports (quire) so the worker can use it before the
+// engine loads, and so every operation reports problems the same way.
 import type { PdfErrorCode, PdfSource } from "./types";
 
 export function isOutOfMemory(error: unknown) {

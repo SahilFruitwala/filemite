@@ -1,6 +1,6 @@
 /**
  * Marks drawn on a PDF page by the Sign, Annotate and Redact tools. Kept free
- * of MuPDF imports so the UI and the engine worker share one definition.
+ * of engine imports so the UI and the engine worker share one definition.
  *
  * Coordinates are in points on the page as it is displayed (rotation applied,
  * origin top-left, y down) — the same space the page preview is drawn in.
