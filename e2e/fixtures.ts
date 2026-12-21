@@ -1,5 +1,5 @@
 /** Test inputs built on the fly, so the repo carries no binary fixtures. */
-import * as mupdf from 'mupdf';
+import { Pdf } from '@sahil_fruitwala/quire-pdf';
 import sharp from 'sharp';
 
 type Upload = { name: string; mimeType: string; buffer: Buffer };
@@ -32,37 +32,24 @@ export async function greyImage(width = 1200, height = 800): Promise<Upload> {
 
 /** A PDF whose page `i` is `300 + 50 * i` points wide and 400 tall, so pages can be told apart. */
 export function samplePdf(pageCount = 3): Upload {
-  const doc = new mupdf.PDFDocument();
-  try {
-    for (let i = 0; i < pageCount; i++) {
-      const page = doc.addPage(
-        [0, 0, 300 + i * 50, 400],
-        0,
-        doc.addObject(doc.newDictionary()),
-        `BT /F1 40 Tf 20 200 Td (Page ${i + 1}) Tj ET`,
-      );
-      doc.insertPage(-1, page);
-    }
-    const buffer = Buffer.from(doc.saveToBuffer('').asUint8Array());
-    return { name: 'sample.pdf', mimeType: 'application/pdf', buffer };
-  } finally {
-    doc.destroy();
+  using pdf = Pdf.create();
+  for (let i = 0; i < pageCount; i++) {
+    pdf.insertBlankPage(i + 1, { width: 300 + i * 50, height: 400 });
+    pdf.drawText(i, `Page ${i + 1}`, [20, 160, 280, 210], { font: 'Helvetica', size: 40 });
   }
+  return { name: 'sample.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf.save()) };
 }
 
 /** Page widths and /Rotate values of a PDF, in page order. */
 export function describePdf(bytes: Buffer): { width: number; rotate: number }[] {
-  const doc = new mupdf.PDFDocument(bytes);
+  const pdf = Pdf.open(bytes, { format: 'pdf' });
   try {
-    return Array.from({ length: doc.countPages() }, (_, index) => {
-      const rotate = doc.findPage(index).getInheritable('Rotate');
-      const page = doc.loadPage(index);
-      const [x0, , x1] = page.getBounds();
-      page.destroy();
-      return { width: Math.round(x1 - x0), rotate: rotate.isNumber() ? rotate.asNumber() : 0 };
+    return Array.from({ length: pdf.pageCount }, (_, index) => {
+      const info = pdf.pageInfo(index);
+      return { width: Math.round(info.width), rotate: info.rotate };
     });
   } finally {
-    doc.destroy();
+    pdf.free();
   }
 }
 
@@ -78,71 +65,36 @@ export async function readPixels(bytes: Buffer) {
 
 /** A one-page 300×400 PDF that says "Secret 1" in Helvetica, so its text can be extracted. */
 export function textPdf(): Upload {
-  const doc = new mupdf.PDFDocument();
-  try {
-    const fonts = doc.newDictionary();
-    fonts.put('F1', doc.addSimpleFont(new mupdf.Font('Helvetica'), 'Latin'));
-    const resources = doc.newDictionary();
-    resources.put('Font', fonts);
-    const page = doc.addPage(
-      [0, 0, 300, 400],
-      0,
-      doc.addObject(resources),
-      'BT /F1 24 Tf 50 300 Td (Secret 1) Tj ET',
-    );
-    doc.insertPage(-1, page);
-    return {
-      name: 'text.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from(doc.saveToBuffer('').asUint8Array()),
-    };
-  } finally {
-    doc.destroy();
-  }
+  using pdf = Pdf.create();
+  pdf.insertBlankPage(1, { width: 300, height: 400 });
+  pdf.drawText(0, 'Secret 1', [50, 83, 290, 113], { font: 'Helvetica', size: 24 });
+  return { name: 'text.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf.save()) };
 }
 
 /** The text on each page of a PDF. */
 export function pdfText(bytes: Buffer): string[] {
-  const doc = new mupdf.PDFDocument(bytes);
+  const pdf = Pdf.open(bytes, { format: 'pdf' });
   try {
-    return Array.from({ length: doc.countPages() }, (_, index) => {
-      const page = doc.loadPage(index);
-      try {
-        return page.toStructuredText('').asText().trim();
-      } finally {
-        page.destroy();
-      }
-    });
+    return Array.from({ length: pdf.pageCount }, (_, index) => pdf.pageText(index).trim());
   } finally {
-    doc.destroy();
+    pdf.free();
   }
 }
 
 /** Number of non-white pixels in a region of a page, rendered at 72 dpi (1 px = 1 pt). */
 export function pdfInk(bytes: Buffer, pageIndex: number, region: [number, number, number, number]) {
-  const doc = new mupdf.PDFDocument(bytes);
+  const pdf = Pdf.open(bytes, { format: 'pdf' });
   try {
-    const page = doc.loadPage(pageIndex);
-    try {
-      const pixmap = page.toPixmap(mupdf.Matrix.identity, mupdf.ColorSpace.DeviceRGB, false, true);
-      try {
-        const width = pixmap.getWidth();
-        const samples = pixmap.getPixels();
-        let count = 0;
-        for (let y = region[1]; y < region[3]; y++) {
-          for (let x = region[0]; x < region[2]; x++) {
-            const i = (y * width + x) * 3;
-            if (samples[i] < 250 || samples[i + 1] < 250 || samples[i + 2] < 250) count++;
-          }
-        }
-        return count;
-      } finally {
-        pixmap.destroy();
+    const { width, data } = pdf.renderPage(pageIndex, { format: 'rgb' });
+    let count = 0;
+    for (let y = region[1]; y < region[3]; y++) {
+      for (let x = region[0]; x < region[2]; x++) {
+        const i = (y * width + x) * 3;
+        if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) count++;
       }
-    } finally {
-      page.destroy();
     }
+    return count;
   } finally {
-    doc.destroy();
+    pdf.free();
   }
 }

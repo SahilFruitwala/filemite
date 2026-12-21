@@ -84,11 +84,19 @@ export function SiteFooter() {
             </a>{' '}
             · · PDF engine by{' '}
             <a
-              href="https://mupdf.com"
+              href="https://github.com/SahilFruitwala/quire"
               className="inline-flex min-h-8 items-center underline underline-offset-2 hover:text-foreground"
             >
-              MuPDF
+              Quire
             </a>
+            , © 2026 Sahil Fruitwala and Quire contributors (
+            <a
+              href="/licenses/quire-pdf.txt"
+              className="inline-flex min-h-8 items-center underline underline-offset-2 hover:text-foreground"
+            >
+              license
+            </a>
+            )
           </p>
           <ul className="flex flex-wrap gap-x-3">
             {SOCIAL_LINKS.map((social) => (

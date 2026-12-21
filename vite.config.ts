@@ -15,10 +15,10 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, 'src'),
     },
   },
-  // MuPDF and mozjpeg ship their own WASM loaders that locate the .wasm file
+  // mozjpeg and AVIF ship their own WASM loaders that locate the .wasm file
   // via import.meta.url; pre-bundling would break that path.
   optimizeDeps: {
-    exclude: ['mupdf', '@jsquash/jpeg', '@jsquash/avif'],
+    exclude: ['@jsquash/jpeg', '@jsquash/avif'],
   },
   worker: {
     format: 'es',
