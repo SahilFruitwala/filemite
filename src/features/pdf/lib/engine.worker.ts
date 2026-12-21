@@ -1,82 +1,98 @@
 /// <reference lib="webworker" />
-import type * as mupdf from "mupdf";
-
-import { isOutOfMemory, TOO_LARGE_MESSAGE } from "./errors";
+import { isOutOfMemory, PdfError, TOO_LARGE_MESSAGE } from "./errors";
 import type {
-  EngineApi,
+  EngineArgs,
+  EngineOp,
   EngineRequest,
   EngineResponse,
+  EngineResult,
 } from "./protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-// MuPDF initialises its WASM with a top-level await. Messages that arrive
-// before a listener exists are dropped, so the listener is registered first
-// and the engine is loaded lazily behind it. mozjpeg is optional: if it
-// fails to load, compression falls back to MuPDF's JPEG encoder.
-const engine = Promise.all([
-  import("./operations"),
-  import("./jpeg-encoder")
-    .then((encoder) => encoder.loadJpegEncoder())
-    .catch((error) => console.warn("mozjpeg unavailable, using MuPDF JPEG", error)),
-]).then(([operations]) => operations);
-
 type Progress = (done: number, total: number) => void;
-type Handlers = {
-  [Op in keyof EngineApi]: (
-    args: Parameters<EngineApi[Op]>[0],
-    progress: Progress
-  ) => ReturnType<EngineApi[Op]>;
+type Handler<Op extends EngineOp> = (
+  args: EngineArgs<Op>,
+  progress: Progress
+) => EngineResult<Op> | Promise<EngineResult<Op>>;
+type Handlers<Ops extends EngineOp> = { [Op in Ops]: Handler<Op> };
+
+type ViewerOp = "open" | "render" | "pageSize" | "close";
+type JobOp = Exclude<EngineOp, ViewerOp>;
+
+/**
+ * Which engine runs each op. Viewing goes through quire; the rest is still
+ * MuPDF while the migration is under way. Both engines load lazily (their
+ * WASM is several MB), and a worker preloads the one its role needs, so the
+ * preview worker never pays for MuPDF and the jobs worker never for quire.
+ * The two share no state: every MuPDF op opens the bytes it is sent.
+ */
+const ENGINE_OF_OP: Record<EngineOp, "viewer" | "jobs"> = {
+  open: "viewer",
+  render: "viewer",
+  pageSize: "viewer",
+  close: "viewer",
+  merge: "jobs",
+  split: "jobs",
+  extract: "jobs",
+  organize: "jobs",
+  imagesToPdf: "jobs",
+  renderImages: "jobs",
+  overlay: "jobs",
+  redact: "jobs",
+  compress: "jobs",
+  compressToTarget: "jobs",
 };
 
-/** Documents opened for previewing, keyed by the client's document id. */
-const openDocs = new Map<string, mupdf.PDFDocument>();
+// Messages that arrive before a listener exists are dropped, and MuPDF
+// initialises its WASM with a top-level await, so the listener is registered
+// first and the engines are loaded lazily behind it.
+let viewerHandlers: Promise<Handlers<ViewerOp>> | undefined;
+let jobHandlers: Promise<Handlers<JobOp>> | undefined;
 
-type Operations = Awaited<typeof engine>;
+function loadViewerHandlers() {
+  viewerHandlers ??= Promise.all([import("./viewer"), import("./viewer-assets")]).then(
+    ([{ createViewer }, { browserAssets }]) => {
+      const viewer = createViewer(browserAssets);
+      void viewer.preload().catch(() => {
+        // Reported to whoever asks next: open and render await the same loading.
+      });
+      return {
+        open: ({ docId, source }) => viewer.open(docId, source),
+        render: ({ docId, pageIndex, width }) => viewer.render(docId, pageIndex, width),
+        pageSize: ({ docId, pageIndex }) => viewer.pageSize(docId, pageIndex),
+        close: ({ docId }) => viewer.close(docId),
+      };
+    }
+  );
+  return viewerHandlers;
+}
 
-const createHandlers = ({
-  PdfError,
+function loadJobHandlers() {
+  // mozjpeg is optional: if it fails to load, compression falls back to MuPDF's JPEG encoder.
+  jobHandlers ??= Promise.all([
+    import("./operations"),
+    import("./jpeg-encoder")
+      .then((encoder) => encoder.loadJpegEncoder())
+      .catch((error) => console.warn("mozjpeg unavailable, using MuPDF JPEG", error)),
+  ]).then(([operations]) => createJobHandlers(operations));
+  return jobHandlers;
+}
+
+type Operations = typeof import("./operations");
+
+const createJobHandlers = ({
   addOverlays,
   compressPdf,
   compressToTarget,
   extractPages,
-  getPageCount,
-  getPageSize,
   imagesToPdf,
   mergePdfs,
-  openPdf,
   organizePages,
   redactAreas,
-  renderPage,
   renderPagesToImages,
   splitPdf,
-}: Operations): Handlers => ({
-  open({ docId, source }) {
-    openDocs.get(docId)?.destroy();
-    const doc = openPdf(source);
-    try {
-      const pageCount = getPageCount(doc);
-      openDocs.set(docId, doc);
-      return { pageCount };
-    } catch (error) {
-      doc.destroy();
-      throw error;
-    }
-  },
-  render({ docId, pageIndex, width }) {
-    const doc = openDocs.get(docId);
-    if (!doc) throw new PdfError("This document is no longer open.", "unknown");
-    return renderPage(doc, pageIndex, width);
-  },
-  pageSize({ docId, pageIndex }) {
-    const doc = openDocs.get(docId);
-    if (!doc) throw new PdfError("This document is no longer open.", "unknown");
-    return getPageSize(doc, pageIndex);
-  },
-  close({ docId }) {
-    openDocs.get(docId)?.destroy();
-    openDocs.delete(docId);
-  },
+}: Operations): Handlers<JobOp> => ({
   merge: ({ sources, options }, progress) => mergePdfs(sources, options, progress),
   split: ({ source, groups }, progress) => splitPdf(source, groups, progress),
   extract: ({ source, pages }) => extractPages(source, pages),
@@ -91,7 +107,9 @@ const createHandlers = ({
     compressToTarget(source, targetBytes, grayscale, progress),
 });
 
-const ready = engine.then((ops) => ({ ops, handlers: createHandlers(ops) }));
+// The worker's role is its name (see engine.ts).
+if (self.name.endsWith("preview")) loadViewerHandlers().catch(() => {});
+else loadJobHandlers().catch(() => {});
 
 function collectTransfers(value: unknown, out: Transferable[] = []): Transferable[] {
   if (value instanceof Uint8Array) {
@@ -110,9 +128,10 @@ function reply(message: EngineResponse, transfer: Transferable[] = []) {
 
 self.onmessage = async (event: MessageEvent<EngineRequest>) => {
   const { id, op, args } = event.data;
-  let loaded: Awaited<typeof ready>;
+  let handler: (args: unknown, progress: Progress) => unknown;
   try {
-    loaded = await ready;
+    const handlers = await (ENGINE_OF_OP[op] === "viewer" ? loadViewerHandlers() : loadJobHandlers());
+    handler = (handlers as Record<string, typeof handler>)[op];
   } catch (error) {
     console.error(error);
     reply({
@@ -123,15 +142,13 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
     });
     return;
   }
-  const { ops, handlers } = loaded;
   try {
-    const handler = handlers[op] as (args: unknown, progress: Progress) => unknown;
-    const result = handler(args, (done, total) =>
+    const result = await handler(args, (done, total) =>
       reply({ id, type: "progress", done, total })
     );
     reply({ id, type: "result", result }, collectTransfers(result));
   } catch (error) {
-    if (error instanceof ops.PdfError) {
+    if (error instanceof PdfError) {
       reply({ id, type: "error", message: error.message, code: error.code });
     } else {
       console.error(error);

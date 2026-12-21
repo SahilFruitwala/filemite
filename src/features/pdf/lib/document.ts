@@ -1,10 +1,16 @@
 /** Opening, validating and saving MuPDF documents. */
 import * as mupdf from "mupdf";
 
-import { isOutOfMemory, TOO_LARGE_MESSAGE } from "./errors";
-import type { PdfErrorCode, PdfSource } from "./types";
+import {
+  invalidPdfError,
+  isOutOfMemory,
+  noPagesError,
+  passwordError,
+  tooLargeError,
+} from "./errors";
+import type { PdfSource } from "./types";
 
-export { isOutOfMemory } from "./errors";
+export { isOutOfMemory, PdfError } from "./errors";
 
 /**
  * Lossless write options used for every output:
@@ -14,45 +20,23 @@ export { isOutOfMemory } from "./errors";
 const SAVE_OPTIONS =
   "garbage=deduplicate,compress,compress-fonts,compress-images,objstms,encrypt=no";
 
-export class PdfError extends Error {
-  constructor(
-    message: string,
-    readonly code: PdfErrorCode
-  ) {
-    super(message);
-    this.name = "PdfError";
-  }
-}
-
 export function openPdf(source: PdfSource): mupdf.PDFDocument {
   let doc: mupdf.PDFDocument;
   try {
     doc = new mupdf.PDFDocument(source.bytes);
   } catch (error) {
-    if (isOutOfMemory(error)) throw new PdfError(TOO_LARGE_MESSAGE, "unknown");
-    throw new PdfError(
-      `${label(source)} isn’t a valid PDF or is too damaged to open.`,
-      "invalid"
-    );
+    if (isOutOfMemory(error)) throw tooLargeError();
+    throw invalidPdfError(source);
   }
 
   if (doc.needsPassword()) {
     if (!source.password || !doc.authenticatePassword(source.password)) {
       doc.destroy();
-      throw new PdfError(
-        source.password
-          ? `Incorrect password${source.name ? ` for “${source.name}”` : ""}.`
-          : `${label(source)} is password-protected.`,
-        "password"
-      );
+      throw passwordError(source);
     }
   }
 
   return doc;
-}
-
-function label(source: PdfSource) {
-  return source.name ? `“${source.name}”` : "This file";
 }
 
 export function save(doc: mupdf.PDFDocument): Uint8Array {
@@ -71,7 +55,7 @@ export function withPdf<T>(source: PdfSource, fn: (doc: mupdf.PDFDocument) => T)
 export function getPageCount(doc: mupdf.PDFDocument): number {
   const count = doc.countPages();
   if (count < 1) {
-    throw new PdfError("This PDF doesn’t contain any pages.", "invalid");
+    throw noPagesError();
   }
   return count;
 }

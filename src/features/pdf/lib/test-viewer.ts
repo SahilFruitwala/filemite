@@ -1,0 +1,84 @@
+/** Test helpers for the quire-backed viewer. Imports quire only, never MuPDF. */
+import { Pdf } from "@sahil_fruitwala/quire-pdf";
+import { loadCidMaps } from "@sahil_fruitwala/quire-pdf-cmaps";
+import { loadFonts as loadCjkFonts } from "@sahil_fruitwala/quire-pdf-fonts-cjk";
+import { loadFonts } from "@sahil_fruitwala/quire-pdf-fonts";
+import { vi } from "vitest";
+
+import type { ViewerAssets } from "./viewer";
+
+/**
+ * Assets read from the packages' Node entry points (the worker fetches bundler
+ * URLs instead, see viewer-assets.ts). `cjkFont` is a spy.
+ */
+export function nodeAssets() {
+  const cjkFont = vi.fn(async (slot: Parameters<ViewerAssets["cjkFont"]>[0]) => {
+    const fonts = await loadCjkFonts({ slots: [slot] });
+    return fonts[slot]![0];
+  });
+  const assets: ViewerAssets = {
+    latinFonts: () => loadFonts(),
+    cidMaps: () => loadCidMaps(),
+    cjkFont,
+  };
+  return { assets, cjkFont };
+}
+
+/**
+ * A PDF whose page `i` is `100 + i` points wide and 200 high, with "Page i"
+ * in standard-14 Helvetica (not embedded). `rotate` turns every page.
+ */
+export function makeQuirePdf(
+  pageCount: number,
+  options: { password?: string; rotate?: 90 | 180 | 270 } = {}
+): Uint8Array {
+  using pdf = Pdf.create();
+  for (let i = 0; i < pageCount; i++) {
+    pdf.insertBlankPage(i + 1, { width: 100 + i, height: 200 });
+    pdf.drawText(i, `Page ${i + 1}`, [10, 150, 90, 190], { font: "Helvetica", size: 20 });
+  }
+  if (options.rotate) pdf.rotate(Array.from({ length: pageCount }, (_, i) => i + 1), options.rotate);
+  return pdf.save(
+    options.password
+      ? { encrypt: { userPassword: options.password, ownerPassword: options.password } }
+      : {}
+  );
+}
+
+/** Two-byte codes as hex: a string's UTF-16 units (UCS-2 CMaps), or CIDs as given (Identity-H). */
+const hex = (text: string | number[]) =>
+  (typeof text === "string" ? [...text].map((char) => char.charCodeAt(0)) : text)
+    .map((code) => code.toString(16).padStart(4, "0"))
+    .join("");
+
+/**
+ * A one-page PDF with `text` in a CJK font that isn't embedded: a composite
+ * font in the given Adobe collection, with a predefined UCS-2 CMap such as
+ * "UniJIS-UCS2-H", or "Identity-H" and `text` as a list of CIDs.
+ */
+export function makeCjkPdf(
+  ordering: "Japan1" | "GB1" | "CNS1" | "Korea1",
+  encoding: string,
+  text: string | number[]
+): Uint8Array {
+  const content = `BT /F1 40 Tf 20 60 Td <${hex(text)}> Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 120] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    `<< /Type /Font /Subtype /Type0 /BaseFont /Substitute /Encoding /${encoding} /DescendantFonts [6 0 R] >>`,
+    `<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Substitute /CIDSystemInfo << /Registry (Adobe) /Ordering (${ordering}) /Supplement 2 >> /DW 1000 >>`,
+  ];
+  let file = "%PDF-1.7\n";
+  const offsets = objects.map((object, index) => {
+    const offset = file.length;
+    file += `${index + 1} 0 obj\n${object}\nendobj\n`;
+    return offset;
+  });
+  const xref = file.length;
+  file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) file += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  file += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(file);
+}

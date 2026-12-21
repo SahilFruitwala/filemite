@@ -1,8 +1,9 @@
 /**
- * Main-thread client for the MuPDF engine. Work runs in two Web Workers so
+ * Main-thread client for the PDF engine. Work runs in two Web Workers so
  * page previews never wait behind a long merge or compression job:
  * - "preview" keeps documents open and renders thumbnails on demand
  * - "jobs" runs merge / split / extract / compress
+ * The worker reads its role from its name (see engine.worker.ts).
  */
 import type { ImagePageOptions } from "./image-pages";
 import type { Overlay, RedactBox } from "./overlay";
@@ -38,6 +39,7 @@ export type CallOptions = {
 
 class EngineWorker {
   private worker: Worker | null = null;
+  constructor(private readonly role: "preview" | "jobs") {}
   private pending = new Map<number, Pending>();
   private nextId = 1;
 
@@ -45,7 +47,7 @@ class EngineWorker {
     if (this.worker) return this.worker;
     const worker = new Worker(new URL("./engine.worker.ts", import.meta.url), {
       type: "module",
-      name: "micropdf-engine",
+      name: `micropdf-engine-${this.role}`,
     });
     worker.onmessage = (event: MessageEvent<EngineResponse>) => {
       const message = event.data;
@@ -113,10 +115,10 @@ class EngineWorker {
   }
 }
 
-const previewWorker = new EngineWorker();
-const jobWorker = new EngineWorker();
+const previewWorker = new EngineWorker("preview");
+const jobWorker = new EngineWorker("jobs");
 
-/** Starts loading the engine (~3.6 MB of WASM) before the user needs it. */
+/** Starts loading the engines (several MB of WASM and fonts) before the user needs them. */
 export function warmupEngine() {
   if (typeof window === "undefined") return;
   previewWorker.warmup();
