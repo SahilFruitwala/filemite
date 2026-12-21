@@ -1,96 +1,13 @@
 import { describe, expect, test } from "vitest";
 
-import {
-  addOverlays,
-  getPageSize,
-  imagesToPdf,
-  redactAreas,
-  renderPagesToImages,
-} from "./edit";
+import { addOverlays, getPageSize, redactAreas } from "./edit";
 import { openPdf } from "./document";
-import { DEFAULT_IMAGE_PAGE_OPTIONS, layoutImagePage } from "./image-pages";
 import { encodeLatin, hasUnsupportedCharacters, hexToRgb, type Overlay } from "./overlay";
-import { inkedPixels, makePdf, makePng, makePdfWithImage, makeTextPdf, pageTexts, pageWidths } from "./test-pdf";
+import { inkedPixels, makePng, makeTextPdf, pageTexts } from "./test-pdf";
 
 const source = (bytes: Uint8Array) => ({ bytes });
 
 const RED_PNG = makePng(20, 20);
-
-describe("layoutImagePage", () => {
-  test("fit keeps the image's own proportions and adds margins around it", () => {
-    const layout = layoutImagePage(400, 200, { pageSize: "fit", orientation: "auto", margin: "small" });
-    expect(layout.width / layout.height).toBeCloseTo(2);
-    expect(layout.pageWidth).toBeCloseTo(layout.width + 36);
-    expect(layout.x).toBe(18);
-  });
-
-  test("fit never makes a page longer than 20 inches", () => {
-    const layout = layoutImagePage(8000, 6000, { pageSize: "fit", orientation: "auto", margin: "none" });
-    expect(Math.max(layout.pageWidth, layout.pageHeight)).toBeLessThanOrEqual(1440);
-  });
-
-  test("auto orientation turns the page to suit the image", () => {
-    const wide = layoutImagePage(300, 100, { ...DEFAULT_IMAGE_PAGE_OPTIONS, pageSize: "a4" });
-    const tall = layoutImagePage(100, 300, { ...DEFAULT_IMAGE_PAGE_OPTIONS, pageSize: "a4" });
-    expect(wide.pageWidth).toBeGreaterThan(wide.pageHeight);
-    expect(tall.pageWidth).toBeLessThan(tall.pageHeight);
-  });
-
-  test("an image is centred inside the margins and never spills past them", () => {
-    const layout = layoutImagePage(100, 100, { pageSize: "letter", orientation: "portrait", margin: "large" });
-    expect(layout.x).toBeCloseTo((layout.pageWidth - layout.width) / 2);
-    expect(layout.x).toBeGreaterThanOrEqual(36 - 0.001);
-    expect(layout.y + layout.height).toBeLessThanOrEqual(layout.pageHeight - 36 + 0.001);
-  });
-});
-
-describe("imagesToPdf", () => {
-  test("makes one page per image and reports progress", () => {
-    const progress: number[] = [];
-    const out = imagesToPdf([RED_PNG, RED_PNG, RED_PNG], DEFAULT_IMAGE_PAGE_OPTIONS, (done) =>
-      progress.push(done)
-    );
-    expect(pageWidths(out)).toEqual([595, 595, 595]);
-    expect(progress).toEqual([1, 2, 3]);
-    // The image is actually drawn.
-    expect(inkedPixels(out, 0)).toBeGreaterThan(1000);
-  });
-
-  test("rejects an empty list and unreadable images", () => {
-    expect(() => imagesToPdf([], DEFAULT_IMAGE_PAGE_OPTIONS)).toThrow(
-      expect.objectContaining({ code: "invalid" })
-    );
-    expect(() => imagesToPdf([new Uint8Array([1, 2, 3])], DEFAULT_IMAGE_PAGE_OPTIONS)).toThrow(
-      expect.objectContaining({ code: "invalid" })
-    );
-  });
-});
-
-describe("renderPagesToImages", () => {
-  test("renders the chosen pages as PNG or JPEG", () => {
-    const pdf = makePdf(3);
-    const png = renderPagesToImages(source(pdf), [2, 0], { dpi: 144, format: "png", quality: 90 });
-    expect(png).toHaveLength(2);
-    expect(Array.from(png[0].slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
-    const jpeg = renderPagesToImages(source(pdf), [1], { dpi: 72, format: "jpeg", quality: 80 });
-    expect(Array.from(jpeg[0].slice(0, 2))).toEqual([0xff, 0xd8]);
-  });
-
-  test("scales resolution by dpi", () => {
-    const pdf = makePdfWithImage(RED_PNG);
-    const [low] = renderPagesToImages(source(pdf), [0], { dpi: 72, format: "png", quality: 90 });
-    const [high] = renderPagesToImages(source(pdf), [0], { dpi: 216, format: "png", quality: 90 });
-    const width = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset).getUint32(16);
-    expect(width(low)).toBe(200);
-    expect(width(high)).toBe(600);
-  });
-
-  test("rejects pages that don't exist", () => {
-    expect(() =>
-      renderPagesToImages(source(makePdf(2)), [5], { dpi: 72, format: "png", quality: 90 })
-    ).toThrow(expect.objectContaining({ code: "invalid" }));
-  });
-});
 
 describe("overlay helpers", () => {
   test("hexToRgb reads six-digit colours and falls back to black", () => {

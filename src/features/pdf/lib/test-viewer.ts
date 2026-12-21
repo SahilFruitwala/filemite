@@ -1,5 +1,5 @@
 /** Test helpers for the quire-backed viewer. Imports quire only, never MuPDF. */
-import { Pdf } from "@sahil_fruitwala/quire-pdf";
+import { Pdf, PdfStream } from "@sahil_fruitwala/quire-pdf";
 import { loadCidMaps } from "@sahil_fruitwala/quire-pdf-cmaps";
 import { loadFonts as loadCjkFonts } from "@sahil_fruitwala/quire-pdf-fonts-cjk";
 import { loadFonts } from "@sahil_fruitwala/quire-pdf-fonts";
@@ -113,5 +113,66 @@ export function needsPassword(bytes: Uint8Array): boolean {
     return false;
   } catch {
     return true;
+  }
+}
+
+/** A one-page PDF, 200 × 200 points, with `image` (PNG or JPEG) drawn in a 100-point square. */
+export function makeQuirePdfWithImage(image: Uint8Array): Uint8Array {
+  using pdf = Pdf.create();
+  pdf.insertBlankPage(1, { width: 200, height: 200 });
+  pdf.placeImage(0, image, [20, 80, 120, 180]);
+  return pdf.save();
+}
+
+/** The pixels of page `pageIndex` as quire draws it at 72 dpi: RGBA, row by row. */
+export function renderRgba(bytes: Uint8Array, pageIndex = 0) {
+  const pdf = Pdf.open(bytes, { format: "pdf" });
+  try {
+    const { width, height, data } = pdf.renderPage(pageIndex, { format: "rgba" });
+    return { width, height, data: data.slice() };
+  } finally {
+    pdf.free();
+  }
+}
+
+/** How many pixels of a page are not white, as quire draws it at 72 dpi (optionally within a region). */
+export function quireInkedPixels(
+  bytes: Uint8Array,
+  pageIndex: number,
+  region?: [x0: number, y0: number, x1: number, y1: number]
+): number {
+  const { width, height, data } = renderRgba(bytes, pageIndex);
+  const [rx0, ry0, rx1, ry1] = region ?? [0, 0, width, height];
+  let count = 0;
+  for (let y = ry0; y < Math.min(ry1, height); y++) {
+    for (let x = rx0; x < Math.min(rx1, width); x++) {
+      const i = (y * width + x) * 4;
+      if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) count++;
+    }
+  }
+  return count;
+}
+
+/** The images a PDF draws, as stored: size, how they are encoded, and whether they carry a soft mask. */
+export function imageObjects(bytes: Uint8Array) {
+  const pdf = Pdf.open(bytes, { format: "pdf" });
+  try {
+    const name = (value: unknown) => (value as { name?: string } | undefined)?.name;
+    return pdf.objectRefs().flatMap((ref) => {
+      const object = pdf.resolve(ref);
+      if (!(object instanceof PdfStream) || name(object.dict.Subtype) !== "Image") return [];
+      return [
+        {
+          width: object.dict.Width as number,
+          height: object.dict.Height as number,
+          filter: name(object.dict.Filter),
+          hasSoftMask: object.dict.SMask !== undefined,
+          /** The stream's bytes as stored (a JPEG file's own bytes, for DCTDecode). */
+          data: pdf.streamData(ref),
+        },
+      ];
+    });
+  } finally {
+    pdf.free();
   }
 }

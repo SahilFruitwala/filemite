@@ -1,12 +1,12 @@
 /**
- * PDF operations that create or change page content: images to PDF, pages to
- * images, drawing marks onto pages and redaction. Runs inside the engine Web
- * Worker in the browser, and directly under Node for tests. Page indices are 0-based.
+ * PDF operations that change page content on MuPDF: drawing marks onto pages
+ * and redaction. (Images to PDF and pages to images are on quire, see
+ * convert.ts.) Runs inside the engine Web Worker in the browser, and directly
+ * under Node for tests. Page indices are 0-based.
  */
 import * as mupdf from "mupdf";
 
 import { getPageCount, PdfError, save, withPdf } from "./document";
-import { layoutImagePage, type ImagePageOptions } from "./image-pages";
 import {
   arrowGeometry,
   encodeLatin,
@@ -18,114 +18,6 @@ import {
   type RedactBox,
 } from "./overlay";
 import type { PdfSource } from "./types";
-
-type Progress = (done: number, total: number) => void;
-
-// ---------------------------------------------------------------------------
-// Images to PDF
-// ---------------------------------------------------------------------------
-
-/** `images` are PNG or JPEG files; each becomes one page. */
-export function imagesToPdf(
-  images: Uint8Array[],
-  options: ImagePageOptions,
-  onProgress?: Progress
-): Uint8Array {
-  if (!images.length) throw new PdfError("Add at least one image.", "invalid");
-  const output = new mupdf.PDFDocument();
-  try {
-    images.forEach((bytes, index) => {
-      let image: mupdf.Image;
-      try {
-        image = new mupdf.Image(bytes);
-      } catch {
-        throw new PdfError(`Image ${index + 1} couldn’t be read.`, "invalid");
-      }
-      try {
-        const layout = layoutImagePage(image.getWidth(), image.getHeight(), options);
-        const xobjects = output.newDictionary();
-        xobjects.put("Im0", output.addImage(image));
-        const resources = output.newDictionary();
-        resources.put("XObject", xobjects);
-        const { x, y, width, height } = layout;
-        const page = output.addPage(
-          [0, 0, layout.pageWidth, layout.pageHeight],
-          0,
-          output.addObject(resources),
-          `q ${num(width)} 0 0 ${num(height)} ${num(x)} ${num(y)} cm /Im0 Do Q`
-        );
-        output.insertPage(-1, page);
-      } finally {
-        image.destroy();
-      }
-      onProgress?.(index + 1, images.length);
-    });
-    return save(output);
-  } finally {
-    output.destroy();
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Pages to images
-// ---------------------------------------------------------------------------
-
-export type RenderImageOptions = {
-  dpi: number;
-  format: "png" | "jpeg";
-  /** JPEG quality, 1–100. */
-  quality: number;
-};
-
-/** The largest page, in pixels, we render; beyond this the resolution is lowered. */
-const MAX_RENDER_PIXELS = 60_000_000;
-
-export function renderPagesToImages(
-  source: PdfSource,
-  pages: number[],
-  options: RenderImageOptions,
-  onProgress?: Progress
-): Uint8Array[] {
-  return withPdf(source, (doc) => {
-    assertPageList(pages, getPageCount(doc));
-    const results: Uint8Array[] = [];
-    pages.forEach((pageIndex, position) => {
-      const page = doc.loadPage(pageIndex);
-      try {
-        const [x0, y0, x1, y1] = page.getBounds();
-        let scale = options.dpi / 72;
-        const pixels = (x1 - x0) * (y1 - y0) * scale * scale;
-        if (pixels > MAX_RENDER_PIXELS) scale *= Math.sqrt(MAX_RENDER_PIXELS / pixels);
-        const pixmap = page.toPixmap(
-          mupdf.Matrix.scale(scale, scale),
-          mupdf.ColorSpace.DeviceRGB,
-          false,
-          true
-        );
-        try {
-          results.push(
-            (options.format === "png" ? pixmap.asPNG() : pixmap.asJPEG(options.quality)).slice()
-          );
-        } finally {
-          pixmap.destroy();
-        }
-      } finally {
-        page.destroy();
-      }
-      onProgress?.(position + 1, pages.length);
-    });
-    return results;
-  });
-}
-
-function assertPageList(pages: number[], pageCount: number) {
-  if (!pages.length) throw new PdfError("Select at least one page.", "invalid");
-  for (const page of pages) {
-    if (!Number.isInteger(page) || page < 0 || page >= pageCount) {
-      throw new PdfError(`Page ${page + 1} doesn’t exist in this PDF.`, "invalid");
-    }
-  }
-}
 
 /** Size of a page as displayed (rotation applied), in points. */
 export function getPageSize(doc: mupdf.PDFDocument, pageIndex: number): [number, number] {

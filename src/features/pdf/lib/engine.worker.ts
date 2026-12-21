@@ -19,16 +19,18 @@ type Handlers<Ops extends EngineOp> = { [Op in Ops]: Handler<Op> };
 
 type ViewerOp = "open" | "render" | "pageSize" | "close";
 type PageOp = "merge" | "split" | "extract" | "organize";
-type JobOp = Exclude<EngineOp, ViewerOp | PageOp>;
+type ConvertOp = "imagesToPdf" | "renderImages";
+type JobOp = Exclude<EngineOp, ViewerOp | PageOp | ConvertOp>;
 
 /**
- * Which engine runs each op. Viewing and page operations go through quire;
- * the rest is still MuPDF while the migration is under way. Both engines load
- * lazily (their WASM is several MB), and a worker preloads what its role
- * needs: the preview worker never pays for MuPDF, the jobs worker loads both.
- * The two share no state: every op opens the bytes it is sent.
+ * Which engine runs each op. Viewing, page operations and conversion go
+ * through quire; the rest is still MuPDF while the migration is under way.
+ * Both engines load lazily (their WASM is several MB), and a worker preloads
+ * what its role needs: the preview worker never pays for MuPDF, the jobs
+ * worker loads both. The two share no state: every op opens the bytes it is
+ * sent. Rendering pages to images fetches fonts and CID maps on first use.
  */
-const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "jobs"> = {
+const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "convert" | "jobs"> = {
   open: "viewer",
   render: "viewer",
   pageSize: "viewer",
@@ -37,8 +39,8 @@ const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "jobs"> = {
   split: "pages",
   extract: "pages",
   organize: "pages",
-  imagesToPdf: "jobs",
-  renderImages: "jobs",
+  imagesToPdf: "convert",
+  renderImages: "convert",
   overlay: "jobs",
   redact: "jobs",
   compress: "jobs",
@@ -50,6 +52,7 @@ const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "jobs"> = {
 // first and the engines are loaded lazily behind it.
 let viewerHandlers: Promise<Handlers<ViewerOp>> | undefined;
 let pageHandlers: Promise<Handlers<PageOp>> | undefined;
+let convertHandlers: Promise<Handlers<ConvertOp>> | undefined;
 let jobHandlers: Promise<Handlers<JobOp>> | undefined;
 
 function loadViewerHandlers() {
@@ -86,6 +89,21 @@ function loadPageHandlers() {
   return pageHandlers;
 }
 
+function loadConvertHandlers() {
+  convertHandlers ??= Promise.all([import("./convert"), import("./viewer-assets")]).then(
+    ([{ createConvertOps }, { browserAssets }]) => {
+      const convert = createConvertOps(browserAssets);
+      return {
+        imagesToPdf: ({ images, options }, progress) =>
+          convert.imagesToPdf(images, options, progress),
+        renderImages: ({ source, pages, options }, progress) =>
+          convert.renderImages(source, pages, options, progress),
+      };
+    }
+  );
+  return convertHandlers;
+}
+
 function loadJobHandlers() {
   // mozjpeg is optional: if it fails to load, compression falls back to MuPDF's JPEG encoder.
   jobHandlers ??= Promise.all([
@@ -103,13 +121,8 @@ const createJobHandlers = ({
   addOverlays,
   compressPdf,
   compressToTarget,
-  imagesToPdf,
   redactAreas,
-  renderPagesToImages,
 }: Operations): Handlers<JobOp> => ({
-  imagesToPdf: ({ images, options }, progress) => imagesToPdf(images, options, progress),
-  renderImages: ({ source, pages, options }, progress) =>
-    renderPagesToImages(source, pages, options, progress),
   overlay: ({ source, overlays }) => addOverlays(source, overlays),
   redact: ({ source, boxes }) => redactAreas(source, boxes),
   compress: ({ source, options }, progress) => compressPdf(source, options, progress),
@@ -122,6 +135,7 @@ if (self.name.endsWith("preview")) loadViewerHandlers().catch(() => {});
 else {
   loadJobHandlers().catch(() => {});
   loadPageHandlers().catch(() => {});
+  loadConvertHandlers().catch(() => {});
 }
 
 function collectTransfers(value: unknown, out: Transferable[] = []): Transferable[] {
@@ -148,7 +162,9 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
       ? loadViewerHandlers()
       : engine === "pages"
         ? loadPageHandlers()
-        : loadJobHandlers());
+        : engine === "convert"
+          ? loadConvertHandlers()
+          : loadJobHandlers());
     handler = (handlers as Record<string, typeof handler>)[op];
   } catch (error) {
     console.error(error);
