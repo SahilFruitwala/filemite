@@ -1,15 +1,17 @@
+import { manifest as cidMapManifest } from "@sahil_fruitwala/quire-pdf-cmaps";
+import { manifest as latinManifest } from "@sahil_fruitwala/quire-pdf-fonts";
 import sharp from "sharp";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { PdfError } from "./errors";
 import { createViewer, type Viewer } from "./viewer";
-import { makeCjkPdf, makeQuirePdf, nodeAssets } from "./test-viewer";
+import { makeCjkPdf, makeQuirePdf, nodeAssets, servedBrowserAssets } from "./test-viewer";
 
 const source = (bytes: Uint8Array, extra: object = {}) => ({ bytes, ...extra });
 
 function newViewer() {
-  const { assets, cjkFont } = nodeAssets();
-  return { viewer: createViewer(assets), cjkFont };
+  const { assets } = nodeAssets();
+  return { viewer: createViewer(assets) };
 }
 
 /** The error a promise rejects with. */
@@ -192,37 +194,40 @@ describe("viewer: render", () => {
 });
 
 describe("viewer: CJK fonts that the PDF does not embed", () => {
-  const regionInk = (jpeg: Uint8Array) => inkPixels(jpeg);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   test.each([
-    ["Japan1", "UniJIS-UCS2-H", "日本語のテスト", "cjk-japanese"],
-    ["GB1", "UniGB-UCS2-H", "简体中文文本测试", "cjk-simplified"],
-    ["CNS1", "UniCNS-UCS2-H", "繁體中文文字測試", "cjk-traditional"],
-    ["Korea1", "UniKS-UCS2-H", "한국어텍스트", "cjk-korean"],
-  ] as const)("%s: loads only its own font, once, and draws the text", async (ordering, encoding, text, slot) => {
-    const { viewer, cjkFont } = newViewer();
-    await viewer.open("a", source(makeCjkPdf(ordering, encoding, text)));
-    expect(cjkFont).not.toHaveBeenCalled();
-    const first = await viewer.render("a", 0, 600);
-    expect(cjkFont.mock.calls).toEqual([[slot]]);
-    expect(await regionInk(first)).toBeGreaterThan(1500);
-    await viewer.render("a", 0, 300);
-    expect(cjkFont).toHaveBeenCalledTimes(1);
+    ["Japan1", "UniJIS-UCS2-H", "日本語のテスト"],
+    ["GB1", "UniGB-UCS2-H", "简体中文文本测试"],
+    ["CNS1", "UniCNS-UCS2-H", "繁體中文文字測試"],
+    ["Korea1", "UniKS-UCS2-H", "한국어텍스트"],
+  ] as const)("%s: opens and renders the rest of the page, no CJK font fetch attempted", async (ordering, encoding, text) => {
+    const { assets, requested } = servedBrowserAssets();
+    const warn = vi.spyOn(console, "warn");
+    const error = vi.spyOn(console, "error");
+    const viewer = createViewer(assets);
+    expect(await viewer.open("a", source(makeCjkPdf(ordering, encoding, text, "Page 1")))).toEqual({
+      pageCount: 1,
+    });
+    const jpeg = await viewer.render("a", 0, 600);
+    // The CJK line is in the upper part of the 600 x 240 image, the Latin one below it.
+    expect(await inkPixels(jpeg, { left: 0, top: 0, width: 600, height: 150 })).toBe(0);
+    expect(await inkPixels(jpeg, { left: 0, top: 160, width: 600, height: 80 })).toBeGreaterThan(300);
+    expect(requested.sort()).toEqual(
+      [...Object.values(latinManifest).flat(), ...Object.values(cidMapManifest)].sort()
+    );
+    expect(warn).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
   });
 
   test("Identity-H text is drawn with the CID maps", async () => {
-    // CIDs 843, 845 and 847 of Adobe-Japan1 are hiragana あ, い and う.
+    // CIDs 34, 35 and 36 of Adobe-Japan1 are A, B and C, which the Latin substitutes have.
     const { viewer } = newViewer();
-    await viewer.open("a", source(makeCjkPdf("Japan1", "Identity-H", [843, 845, 847])));
-    expect(await regionInk(await viewer.render("a", 0, 600))).toBeGreaterThan(1000);
-  });
-
-  test("a Latin-only document never loads a CJK font", async () => {
-    const { viewer, cjkFont } = newViewer();
-    await viewer.open("a", source(makeQuirePdf(2)));
-    await viewer.render("a", 0, 200);
-    await viewer.render("a", 1, 200);
-    expect(cjkFont).not.toHaveBeenCalled();
+    await viewer.open("a", source(makeCjkPdf("Japan1", "Identity-H", [34, 35, 36])));
+    expect(await inkPixels(await viewer.render("a", 0, 600))).toBeGreaterThan(1000);
   });
 
   test("a failed font download still renders the page", async () => {
@@ -230,11 +235,10 @@ describe("viewer: CJK fonts that the PDF does not embed", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const viewer: Viewer = createViewer({
       ...assets,
-      cjkFont: () => Promise.reject(new Error("offline")),
+      latinFonts: () => Promise.reject(new Error("offline")),
     });
     await viewer.open("a", source(makeCjkPdf("Japan1", "UniJIS-UCS2-H", "日本語")));
     expect((await viewer.render("a", 0, 300))[0]).toBe(0xff);
     expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
   });
 });

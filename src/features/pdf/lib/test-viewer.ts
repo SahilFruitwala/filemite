@@ -1,27 +1,43 @@
 /** Test helpers for the quire-backed viewer. Imports quire only, never MuPDF. */
 import { Pdf, PdfStream } from "@sahil_fruitwala/quire-pdf";
 import { loadCidMaps } from "@sahil_fruitwala/quire-pdf-cmaps";
-import { loadFonts as loadCjkFonts } from "@sahil_fruitwala/quire-pdf-fonts-cjk";
 import { loadFonts } from "@sahil_fruitwala/quire-pdf-fonts";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { vi } from "vitest";
 
 import type { ViewerAssets } from "./viewer";
+import { assetUrls, browserAssets } from "./viewer-assets";
 
 /**
  * Assets read from the packages' Node entry points (the worker fetches bundler
- * URLs instead, see viewer-assets.ts). `cjkFont` is a spy.
+ * URLs instead, see viewer-assets.ts).
  */
 export function nodeAssets() {
-  const cjkFont = vi.fn(async (slot: Parameters<ViewerAssets["cjkFont"]>[0]) => {
-    const fonts = await loadCjkFonts({ slots: [slot] });
-    return fonts[slot]![0];
-  });
   const assets: ViewerAssets = {
     latinFonts: () => loadFonts(),
     cidMaps: () => loadCidMaps(),
-    cjkFont,
   };
-  return { assets, cjkFont };
+  return { assets };
+}
+
+/**
+ * The worker's own assets, with `fetch` serving the packages' files: `requested`
+ * collects the name of every file asked for. Undo with `vi.unstubAllGlobals()`.
+ */
+export function servedBrowserAssets() {
+  const { resolve } = createRequire(import.meta.url);
+  const requested: string[] = [];
+  vi.stubGlobal("fetch", async (url: string) => {
+    const file = Object.keys(assetUrls).find((name) => assetUrls[name] === url);
+    if (!file) return new Response(null, { status: 404 });
+    requested.push(file);
+    const from = file.startsWith("Adobe-") ? "quire-pdf-cmaps" : "quire-pdf-fonts";
+    return new Response(readFileSync(resolve(`@sahil_fruitwala/${from}/${file}`)));
+  });
+  // Under Node, quire finds its own WASM.
+  const assets: ViewerAssets = { ...browserAssets, wasm: undefined };
+  return { assets, requested };
 }
 
 /**
@@ -54,21 +70,25 @@ const hex = (text: string | number[]) =>
 /**
  * A one-page PDF with `text` in a CJK font that isn't embedded: a composite
  * font in the given Adobe collection, with a predefined UCS-2 CMap such as
- * "UniJIS-UCS2-H", or "Identity-H" and `text` as a list of CIDs.
+ * "UniJIS-UCS2-H", or "Identity-H" and `text` as a list of CIDs. `latin` adds a
+ * line of unembedded Helvetica below it.
  */
 export function makeCjkPdf(
   ordering: "Japan1" | "GB1" | "CNS1" | "Korea1",
   encoding: string,
-  text: string | number[]
+  text: string | number[],
+  latin?: string
 ): Uint8Array {
-  const content = `BT /F1 40 Tf 20 60 Td <${hex(text)}> Tj ET`;
+  let content = `BT /F1 40 Tf 20 60 Td <${hex(text)}> Tj ET`;
+  if (latin) content += ` BT /F2 20 Tf 20 15 Td (${latin}) Tj ET`;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 120] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 120] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 7 0 R >> >> >>",
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
     `<< /Type /Font /Subtype /Type0 /BaseFont /Substitute /Encoding /${encoding} /DescendantFonts [6 0 R] >>`,
     `<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Substitute /CIDSystemInfo << /Registry (Adobe) /Ordering (${ordering}) /Supplement 2 >> /DW 1000 >>`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
   ];
   let file = "%PDF-1.7\n";
   const offsets = objects.map((object, index) => {

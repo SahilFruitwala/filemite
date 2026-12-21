@@ -8,7 +8,6 @@
  * adds to them must be added to `assetUrls` too; viewer-assets.test.ts fails until it is.
  */
 import { manifest as cidMapManifest } from "@sahil_fruitwala/quire-pdf-cmaps";
-import { manifest as cjkManifest } from "@sahil_fruitwala/quire-pdf-fonts-cjk";
 import { manifest as latinManifest } from "@sahil_fruitwala/quire-pdf-fonts";
 import wasm from "@sahil_fruitwala/quire-pdf/quire_bg.wasm?url";
 
@@ -31,10 +30,6 @@ import LiberationSerif_Regular from "@sahil_fruitwala/quire-pdf-fonts/Liberation
 import NotoSansMath_RegularSubset from "@sahil_fruitwala/quire-pdf-fonts/NotoSansMath-Regular.subset.ttf?url";
 import NotoSansSymbols_RegularSubset from "@sahil_fruitwala/quire-pdf-fonts/NotoSansSymbols-Regular.subset.ttf?url";
 import NotoSansSymbols2_RegularSubset from "@sahil_fruitwala/quire-pdf-fonts/NotoSansSymbols2-Regular.subset.ttf?url";
-import NotoSansJP_Regular from "@sahil_fruitwala/quire-pdf-fonts-cjk/NotoSansJP-Regular.otf?url";
-import NotoSansKR_Regular from "@sahil_fruitwala/quire-pdf-fonts-cjk/NotoSansKR-Regular.otf?url";
-import NotoSansSC_Regular from "@sahil_fruitwala/quire-pdf-fonts-cjk/NotoSansSC-Regular.otf?url";
-import NotoSansTC_Regular from "@sahil_fruitwala/quire-pdf-fonts-cjk/NotoSansTC-Regular.otf?url";
 import Adobe_CNS1_UCS2 from "@sahil_fruitwala/quire-pdf-cmaps/Adobe-CNS1-UCS2?url";
 import Adobe_GB1_UCS2 from "@sahil_fruitwala/quire-pdf-cmaps/Adobe-GB1-UCS2?url";
 import Adobe_Japan1_UCS2 from "@sahil_fruitwala/quire-pdf-cmaps/Adobe-Japan1-UCS2?url";
@@ -43,7 +38,7 @@ import Adobe_Korea1_UCS2 from "@sahil_fruitwala/quire-pdf-cmaps/Adobe-Korea1-UCS
 
 import type { FontSlot } from "@sahil_fruitwala/quire-pdf";
 
-import type { CjkSlot, ViewerAssets } from "./viewer";
+import type { ViewerAssets } from "./viewer";
 
 /** Package file name → URL. */
 export const assetUrls: Record<string, string> = {
@@ -66,10 +61,6 @@ export const assetUrls: Record<string, string> = {
   "NotoSansMath-Regular.subset.ttf": NotoSansMath_RegularSubset,
   "NotoSansSymbols-Regular.subset.ttf": NotoSansSymbols_RegularSubset,
   "NotoSansSymbols2-Regular.subset.ttf": NotoSansSymbols2_RegularSubset,
-  "NotoSansJP-Regular.otf": NotoSansJP_Regular,
-  "NotoSansKR-Regular.otf": NotoSansKR_Regular,
-  "NotoSansSC-Regular.otf": NotoSansSC_Regular,
-  "NotoSansTC-Regular.otf": NotoSansTC_Regular,
   "Adobe-CNS1-UCS2": Adobe_CNS1_UCS2,
   "Adobe-GB1-UCS2": Adobe_GB1_UCS2,
   "Adobe-Japan1-UCS2": Adobe_Japan1_UCS2,
@@ -97,9 +88,4 @@ export const browserAssets: ViewerAssets = {
     return fonts;
   },
   cidMaps: () => Promise.all(Object.values(cidMapManifest).map(fetchBytes)),
-  async cjkFont(slot: CjkSlot) {
-    const [file] = cjkManifest[slot] ?? [];
-    if (!file) throw new Error(`no font for ${slot}`);
-    return fetchBytes(file);
-  },
 };

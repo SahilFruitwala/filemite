@@ -8,7 +8,7 @@ import { createViewer } from "./viewer";
 test("Identity-H text in an unembedded CJK font is blank without the CID maps", async () => {
   const { assets } = nodeAssets();
   const viewer = createViewer({ ...assets, cidMaps: async () => [] });
-  await viewer.open("a", { bytes: makeCjkPdf("Japan1", "Identity-H", [843, 845, 847]) });
+  await viewer.open("a", { bytes: makeCjkPdf("Japan1", "Identity-H", [34, 35, 36]) });
   const { data } = await sharp(await viewer.render("a", 0, 600))
     .greyscale()
     .raw()

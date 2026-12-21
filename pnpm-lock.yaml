@@ -208,9 +208,6 @@ importers:
       '@sahil_fruitwala/quire-pdf-fonts':
         specifier: ^1.0.0
         version: 1.0.0
-      '@sahil_fruitwala/quire-pdf-fonts-cjk':
-        specifier: ^1.0.0
-        version: 1.0.0
       '@tanstack/markdown':
         specifier: ^1.2.0
         version: 1.2.0(react@19.2.3)
@@ -932,9 +929,6 @@ packages:
 
   '@sahil_fruitwala/quire-pdf-cmaps@1.0.0':
     resolution: {integrity: sha512-dCy/ylgC3xhdKYu+mF5L8hZNouO3PNw+wPNsHzPKD02YCIWRl8B/GTl4YFH6CSxdyogjoy4TCNWCbRSxbbI0vw==}
-
-  '@sahil_fruitwala/quire-pdf-fonts-cjk@1.0.0':
-    resolution: {integrity: sha512-0W0C0N0JTvkvy4Wxhh8VvBRSwPIUygaMfKpo+UaE/f1fFL/3xlANxvm1Hw5WFZVDyjgrVrgBj7V5uxW/6CUtpg==}
 
   '@sahil_fruitwala/quire-pdf-fonts@1.0.0':
     resolution: {integrity: sha512-02nSHb4MMYg0hUcAsyB23ro25E/EfrzYletIMKQEpiMO1ikoFm8Lcg30vA5qlZ5WumcZIh+jONriZfWxSFLXUQ==}
@@ -3061,8 +3055,6 @@ snapshots:
   '@rolldown/pluginutils@1.0.1': {}
 
   '@sahil_fruitwala/quire-pdf-cmaps@1.0.0': {}
-
-  '@sahil_fruitwala/quire-pdf-fonts-cjk@1.0.0': {}
 
   '@sahil_fruitwala/quire-pdf-fonts@1.0.0': {}
 

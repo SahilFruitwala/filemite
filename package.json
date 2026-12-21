@@ -35,7 +35,6 @@
     "@sahil_fruitwala/quire-pdf": "^1.40.0",
     "@sahil_fruitwala/quire-pdf-cmaps": "^1.0.0",
     "@sahil_fruitwala/quire-pdf-fonts": "^1.0.0",
-    "@sahil_fruitwala/quire-pdf-fonts-cjk": "^1.0.0",
     "@tanstack/markdown": "^1.2.0",
     "@tanstack/react-router": "^1.170.17",
     "@tanstack/react-start": "^1.168.27",

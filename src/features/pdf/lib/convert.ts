@@ -86,7 +86,7 @@ export function createConvertOps(assets: ViewerAssets): ConvertOps {
     },
 
     async renderImages(source, pages, options, onProgress) {
-      await support.ready();
+      await support.preload();
       let pdf: Pdf;
       try {
         // "pdf", not "auto": quire would otherwise open images and comic archives as documents.
@@ -97,10 +97,8 @@ export function createConvertOps(assets: ViewerAssets): ConvertOps {
       try {
         if (pdf.pageCount < 1) throw noPagesError();
         assertPageList(pages, pdf.pageCount);
-        const fontsChecked = new Set<number>();
         const results: Uint8Array[] = [];
         for (const [position, pageIndex] of pages.entries()) {
-          await support.fonts(pdf, pageIndex, fontsChecked);
           const { width, height } = pdf.pageInfo(pageIndex);
           let scale = options.dpi / 72;
           const pixels = width * height * scale * scale;

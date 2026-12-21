@@ -16,6 +16,7 @@ import {
   nodeAssets,
   quireInkedPixels,
   renderRgba,
+  servedBrowserAssets,
 } from "./test-viewer";
 
 const source = (bytes: Uint8Array, extra: object = {}) => ({ bytes, ...extra });
@@ -23,8 +24,8 @@ const RED_PNG = makePng(20, 20);
 const FIT: ImagePageOptions = { pageSize: "fit", orientation: "auto", margin: "none" };
 
 function newOps() {
-  const { assets, cjkFont } = nodeAssets();
-  return { ops: createConvertOps(assets), cjkFont };
+  const { assets } = nodeAssets();
+  return { ops: createConvertOps(assets) };
 }
 const { ops } = newOps();
 
@@ -307,15 +308,22 @@ describe("renderImages", () => {
     expect(data.filter((value) => value < 128).length).toBeGreaterThan(40);
   });
 
-  test("loads a CJK substitute only when a page needs it", async () => {
-    const { ops: fresh, cjkFont } = newOps();
-    await fresh.renderImages(source(makeQuirePdf(1)), [0], { dpi: 72, format: "png", quality: 90 });
-    expect(cjkFont).not.toHaveBeenCalled();
-    const cjk = makeCjkPdf("Japan1", "UniJIS-UCS2-H", "日本語");
-    const [png] = await fresh.renderImages(source(cjk), [0], { dpi: 72, format: "png", quality: 90 });
-    expect(cjkFont.mock.calls).toEqual([["cjk-japanese"]]);
-    const { data } = await sharp(Buffer.from(png)).greyscale().raw().toBuffer({ resolveWithObject: true });
-    expect(data.filter((value) => value < 128).length).toBeGreaterThan(100);
+  test("opens and renders the rest of a page with unembedded CJK text, no CJK font fetch attempted", async () => {
+    const { assets, requested } = servedBrowserAssets();
+    try {
+      const cjk = makeCjkPdf("Japan1", "UniJIS-UCS2-H", "日本語", "Page 1");
+      const [png] = await createConvertOps(assets).renderImages(source(cjk), [0], {
+        dpi: 72,
+        format: "png",
+        quality: 90,
+      });
+      const { data } = await sharp(Buffer.from(png)).greyscale().raw().toBuffer({ resolveWithObject: true });
+      expect(data.filter((value) => value < 128).length).toBeGreaterThan(40);
+      expect(requested.length).toBeGreaterThan(0);
+      expect(requested.filter((file) => /Noto\w+(JP|KR|SC|TC)\b|CJK/.test(file))).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   test("reports progress, once per page", async () => {

@@ -7,10 +7,10 @@ import { Pdf } from "@sahil_fruitwala/quire-pdf";
 
 import { noPagesError, PdfError } from "./errors";
 import { openFailure } from "./quire-errors";
-import { createRenderSupport, type CjkSlot, type ViewerAssets } from "./render-support";
+import { createRenderSupport, type ViewerAssets } from "./render-support";
 import type { PdfSource } from "./types";
 
-export type { CjkSlot, ViewerAssets };
+export type { ViewerAssets };
 
 export type Viewer = {
   /** Loads quire and its data; `open` and `render` do this themselves when needed. */
@@ -28,8 +28,7 @@ const THUMBNAIL_JPEG_QUALITY = 82;
 export function createViewer(assets: ViewerAssets): Viewer {
   const support = createRenderSupport(assets);
 
-  type OpenDoc = { pdf: Pdf; fontsChecked: Set<number> };
-  const docs = new Map<string, OpenDoc>();
+  const docs = new Map<string, Pdf>();
   const get = (docId: string) => {
     const doc = docs.get(docId);
     if (!doc) throw new PdfError("This document is no longer open.", "unknown");
@@ -41,7 +40,7 @@ export function createViewer(assets: ViewerAssets): Viewer {
 
     async open(docId, source) {
       await support.ready();
-      docs.get(docId)?.pdf.free();
+      docs.get(docId)?.free();
       docs.delete(docId);
 
       let pdf: Pdf;
@@ -55,15 +54,15 @@ export function createViewer(assets: ViewerAssets): Viewer {
         pdf.free();
         throw noPagesError();
       }
-      docs.set(docId, { pdf, fontsChecked: new Set() });
+      docs.set(docId, pdf);
       return { pageCount: pdf.pageCount };
     },
 
     async render(docId, pageIndex, rawWidth) {
-      const open = get(docId);
-      await support.fonts(open.pdf, pageIndex, open.fontsChecked);
+      get(docId);
+      await support.preload();
       // The document may have been closed while the fonts loaded.
-      const { pdf } = get(docId);
+      const pdf = get(docId);
       const width = Math.max(1, Math.round(rawWidth));
       const image = pdf.renderPageImage(pageIndex, {
         type: "jpeg",
@@ -75,12 +74,12 @@ export function createViewer(assets: ViewerAssets): Viewer {
     },
 
     pageSize(docId, pageIndex) {
-      const { width, height } = get(docId).pdf.pageInfo(pageIndex);
+      const { width, height } = get(docId).pageInfo(pageIndex);
       return [width, height];
     },
 
     close(docId) {
-      docs.get(docId)?.pdf.free();
+      docs.get(docId)?.free();
       docs.delete(docId);
     },
   };
