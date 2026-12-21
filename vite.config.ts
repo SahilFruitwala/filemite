@@ -31,7 +31,8 @@ export default defineConfig({
     nitro({
       preset: process.env.VERCEL ? 'vercel' : undefined,
       // Pre-compress static assets at build time so the Node server can answer with
-      // Brotli/gzip (Vercel compresses at the edge; self-hosting needs this).
+      // Brotli copies only: every current browser accepts brotli, and others get the
+      // raw file (Vercel compresses at the edge; self-hosting needs this).
       compressPublicAssets: { gzip: false, brotli: true },
       // The image queue waits up to 20 s for a slot (see src/server/guard.ts), which
       // outlasts Vercel's 10 s default and would surface as a platform 504 instead of
