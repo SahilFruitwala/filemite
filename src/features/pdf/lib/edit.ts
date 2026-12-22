@@ -7,16 +7,7 @@
  * after rotation and the CropBox): the space the page preview and the editor
  * boxes use, so no page transform is needed here.
  */
-import init, {
-  Drawing,
-  PdfName,
-  PdfRef,
-  PdfStream,
-  PdfString,
-  type Pdf,
-  type PdfDict,
-  type PdfValue,
-} from "@sahil_fruitwala/quire-pdf";
+import init, { Drawing, type Pdf } from "@sahil_fruitwala/quire-pdf";
 
 import { PdfError } from "./errors";
 import {
@@ -85,7 +76,6 @@ export function createEditOps(wasm?: string): EditOps {
         for (const [pageIndex, list] of byPage) {
           redactPage(pdf, pageIndex, list);
         }
-        scrubCopies(pdf, [...byPage.keys()]);
         return pdf.save(SAVE);
       } catch (error) {
         throw workFailure(error);
@@ -117,81 +107,15 @@ const REDACT_FILL: [number, number, number] = [0, 0, 0];
 function redactPage(pdf: Pdf, pageIndex: number, boxes: RedactBox[]) {
   // Text, image pixels and line art under the boxes are removed from the page and
   // from the form XObjects it draws; annotations, links and fields touching a box
-  // go with it; then each box is painted over its area.
+  // go with it; then each box is painted over its area. quire also removes
+  // the copies elsewhere in the file: structure-tree text (/ActualText, /Alt,
+  // /E, /T) of the page's elements, its /Thumb, and the originals in shared
+  // resources, patterns, form fonts, Type 3 glyphs and font programs.
   pdf.redact(
     pageIndex,
     boxes.map((box) => [box.x, box.y, box.x + box.w, box.y + box.h]),
     { fill: REDACT_FILL }
   );
-}
-
-/** Structure element entries that carry text of their own, which may repeat what was removed. */
-const STRUCTURE_TEXT = ["ActualText", "Alt", "E", "T"] as const;
-
-/** A dictionary, as `Pdf.object` reads it: not one of the other kinds of value. */
-const isDict = (value: unknown): value is PdfDict =>
-  !!value &&
-  typeof value === "object" &&
-  !Array.isArray(value) &&
-  !ArrayBuffer.isView(value) &&
-  !(value instanceof PdfRef || value instanceof PdfName || value instanceof PdfString) &&
-  !(value instanceof PdfStream);
-
-const nameOf = (value: unknown) => (value as { name?: string } | undefined)?.name;
-
-/**
- * Takes out of the file the copies of a redacted page's content that
- * `Pdf.redact` doesn't reach:
- * - the page's thumbnail, a small picture of the whole page, and
- * - the text of its structure elements (alternative text, actual text,
- *   expansion, title) in a tagged PDF, which spells out what the page said.
- * Unreferenced objects drop out of the full save.
- */
-function scrubCopies(pdf: Pdf, pageIndices: number[]) {
-  const pages = new Set<number>();
-  for (const index of pageIndices) {
-    const ref = pdf.pageRef(index);
-    pages.add(ref.num);
-    const page = pdf.object(ref);
-    if (isDict(page) && page.Thumb !== undefined) pdf.setObject(ref, { ...page, Thumb: undefined });
-  }
-
-  const catalogRef = pdf.catalogRef;
-  const catalog = catalogRef && pdf.object(catalogRef);
-  if (!isDict(catalog) || catalog.StructTreeRoot === undefined) return;
-
-  const onRedactedPage = (value: PdfValue | undefined) => value instanceof PdfRef && pages.has(value.num);
-  const seen = new Set<number>();
-  const pending: PdfValue[] = [catalog.StructTreeRoot];
-  while (pending.length) {
-    const value = pending.pop()!;
-    if (Array.isArray(value)) {
-      pending.push(...value);
-      continue;
-    }
-    let ref: PdfRef | null = null;
-    let element: PdfValue | ReturnType<Pdf["object"]> = value;
-    if (value instanceof PdfRef) {
-      if (seen.has(value.num)) continue;
-      seen.add(value.num);
-      ref = value;
-      element = pdf.object(value);
-    }
-    // Numbers are marked-content ids; marked-content and object references are leaves.
-    if (!isDict(element) || nameOf(element.Type) === "MCR" || nameOf(element.Type) === "OBJR") continue;
-
-    const kids = element.K === undefined ? [] : Array.isArray(element.K) ? element.K : [element.K];
-    // An element belongs to the page it names, or to the pages its content references name.
-    const owned =
-      onRedactedPage(element.Pg) ||
-      kids.some((kid) => isDict(kid) && onRedactedPage(kid.Pg));
-    if (ref && owned && STRUCTURE_TEXT.some((key) => element[key] !== undefined)) {
-      const scrubbed: PdfDict = { ...element };
-      for (const key of STRUCTURE_TEXT) scrubbed[key] = undefined;
-      pdf.setObject(ref, scrubbed);
-    }
-    pending.push(...kids);
-  }
 }
 
 // ---------------------------------------------------------------------------

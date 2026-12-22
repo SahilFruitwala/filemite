@@ -23,13 +23,13 @@
  * | bilevelDpi        | images.bilevel (0 turns it off)     |
  * | grayscale         | images.grayscale                    |
  * | optimizeVectors   | trimVectors                         |
- * | (always)          | compress, subsetFonts               |
+ * | (always)          | compress, subsetFonts, stripHidden  |
  *
  * `CompressStats` comes from quire's save report, so what the UI says was done
  * is what the output holds.
  */
-import init, { Pdf, PdfName, PdfStream } from "@sahil_fruitwala/quire-pdf";
-import type { PdfDict, SaveOptions, SaveReport } from "@sahil_fruitwala/quire-pdf";
+import init, { Pdf } from "@sahil_fruitwala/quire-pdf";
+import type { SaveOptions, SaveReport } from "@sahil_fruitwala/quire-pdf";
 
 import { TARGET_LADDER } from "./compress-presets";
 import { PdfError } from "./errors";
@@ -68,60 +68,14 @@ export type CompressOps = {
 };
 
 // ---------------------------------------------------------------------------
-// Data that is never displayed
-// ---------------------------------------------------------------------------
-
-/** Keys that hold editor data or previews nothing on the page uses. */
-const PAGE_HIDDEN = ["PieceInfo", "Thumb"];
-const CATALOG_HIDDEN = ["PieceInfo"];
-const FORM_HIDDEN = ["PieceInfo", "Metadata"];
-const IMAGE_HIDDEN = ["PieceInfo", "Metadata", "Alternates", "OPI"];
-
-/** `dict` without `keys`, or null when it has none of them. */
-function without(dict: PdfDict, keys: string[]): PdfDict | null {
-  if (!keys.some((key) => dict[key] !== undefined)) return null;
-  const rest = { ...dict };
-  for (const key of keys) delete rest[key];
-  return rest;
-}
-
-function subtypeOf(dict: PdfDict): string | undefined {
-  const subtype = dict.Subtype;
-  return subtype instanceof PdfName ? subtype.name : undefined;
-}
-
-function stripHiddenData(pdf: Pdf) {
-  const catalog = pdf.catalogRef;
-  if (catalog) {
-    const dict = pdf.object(catalog);
-    if (dict && !(dict instanceof PdfStream) && typeof dict === "object") {
-      const rest = without(dict as PdfDict, CATALOG_HIDDEN);
-      if (rest) pdf.setObject(catalog, rest);
-    }
-  }
-  for (let i = 0; i < pdf.pageCount; i++) {
-    const ref = pdf.pageRef(i);
-    const rest = without(pdf.object(ref) as PdfDict, PAGE_HIDDEN);
-    if (rest) pdf.setObject(ref, rest);
-  }
-  for (const ref of pdf.objectRefs()) {
-    const object = pdf.object(ref);
-    if (!(object instanceof PdfStream)) continue;
-    const subtype = subtypeOf(object.dict);
-    const keys = subtype === "Image" ? IMAGE_HIDDEN : subtype === "Form" ? FORM_HIDDEN : null;
-    const rest = keys && without(object.dict, keys);
-    // No data: the stream keeps the bytes it has.
-    if (rest) pdf.setStream(ref, rest);
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Saving
 // ---------------------------------------------------------------------------
 
 function saveOptions(options: CompressOptions): SaveOptions {
   return {
     compress: true,
+    // Editor data and previews no page shows: /PieceInfo, page /Thumb, XObject /Metadata, /Alternates, /OPI.
+    stripHidden: true,
     trimVectors: options.optimizeVectors,
     images: {
       maxDpi: options.dpi,
@@ -200,11 +154,9 @@ export function createCompressOps(wasm?: string): CompressOps {
       await loaded();
       const pdf = openSource(source);
       try {
-        onProgress?.(1, 3);
-        stripHiddenData(pdf);
-        onProgress?.(2, 3);
+        onProgress?.(1, 2);
         const result = saveCompressed(pdf, options);
-        onProgress?.(3, 3);
+        onProgress?.(2, 2);
         return result;
       } catch (error) {
         throw workFailure(error);
@@ -222,7 +174,6 @@ export function createCompressOps(wasm?: string): CompressOps {
       await loaded();
       const pdf = openSource(source);
       try {
-        stripHiddenData(pdf);
         const results = new Map<number, Result>();
         const steps = Math.ceil(Math.log2(TARGET_LADDER.length)) + 1;
         onProgress?.(0, steps);

@@ -4,10 +4,9 @@
  * directly under Node for tests. Page indices are 0-based; quire's own are
  * 0-based too for drawing and rendering.
  */
-import { Pdf, QuireError } from "@sahil_fruitwala/quire-pdf";
+import { imageInfo, Pdf, QuireError } from "@sahil_fruitwala/quire-pdf";
 
 import { isOutOfMemory, noPagesError, PdfError, tooLargeError } from "./errors";
-import { readImageHeader } from "./image-header";
 import { layoutImagePage, type ImagePageOptions } from "./image-pages";
 import { openFailure, workFailure } from "./quire-errors";
 import { createRenderSupport, type ViewerAssets } from "./render-support";
@@ -59,9 +58,14 @@ export function createConvertOps(assets: ViewerAssets): ConvertOps {
       const pdf = Pdf.create();
       try {
         images.forEach((bytes, index) => {
-          const header = readImageHeader(bytes);
-          if (!header) throw unreadable(index);
-          const layout = layoutImagePage(header.width, header.height, options);
+          let size: { width: number; height: number };
+          try {
+            // Size as drawn (EXIF orientation applied), read the way placeImage reads it.
+            size = imageInfo(bytes);
+          } catch (error) {
+            throw imageFailure(error, index);
+          }
+          const layout = layoutImagePage(size.width, size.height, options);
           const pageWidth = Math.max(MIN_PAGE_SIDE, layout.pageWidth);
           const pageHeight = Math.max(MIN_PAGE_SIDE, layout.pageHeight);
           pdf.insertBlankPage(index + 1, { width: pageWidth, height: pageHeight });

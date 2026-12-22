@@ -1,6 +1,6 @@
-import { Pdf } from "@sahil_fruitwala/quire-pdf";
+import { imageInfo, Pdf } from "@sahil_fruitwala/quire-pdf";
 import sharp from "sharp";
-import { describe, expect, test, vi } from "vitest";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 
 import { createConvertOps } from "./convert";
 import { PdfError } from "./errors";
@@ -382,5 +382,54 @@ describe("renderImages", () => {
     expect(meta.width).toBe(meta.height);
     expect(meta.width! * meta.height!).toBeLessThanOrEqual(60_001_000);
     expect(meta.width! * meta.height!).toBeGreaterThan(55_000_000);
+  });
+});
+
+// imagesToPdf lays pages out from quire's imageInfo; these pin what it reads.
+describe("imageInfo, as imagesToPdf uses it", () => {
+  const flat = (width: number, height: number) =>
+    sharp({ create: { width, height, channels: 3, background: "#c82020" } });
+  const jpeg = async (width: number, height: number, orientation?: number) => {
+    const image = flat(width, height).jpeg();
+    return new Uint8Array(await (orientation ? image.withMetadata({ orientation }) : image).toBuffer());
+  };
+  const size = (bytes: Uint8Array) => {
+    const { width, height } = imageInfo(bytes);
+    return { width, height };
+  };
+
+  // imagesToPdf loads quire's WASM, which imageInfo needs.
+  beforeAll(() => ops.imagesToPdf([RED_PNG], FIT));
+
+  test("reads a PNG's size", () => {
+    expect(imageInfo(makePng(30, 12))).toMatchObject({ width: 30, height: 12, format: "png" });
+  });
+
+  test("reads a JPEG's size, baseline or progressive", async () => {
+    expect(imageInfo(await jpeg(64, 48))).toMatchObject({ width: 64, height: 48, format: "jpeg" });
+    const progressive = new Uint8Array(await flat(33, 21).jpeg({ progressive: true }).toBuffer());
+    expect(size(progressive)).toEqual({ width: 33, height: 21 });
+  });
+
+  test("applies a JPEG's EXIF orientation: 5 to 8 turn it on its side", async () => {
+    for (const orientation of [1, 2, 3, 4]) {
+      const bytes = await jpeg(60, 40, orientation);
+      expect(size(bytes), `orientation ${orientation}`).toEqual({ width: 60, height: 40 });
+      expect(imageInfo(bytes).orientation).toBe(orientation);
+    }
+    for (const orientation of [5, 6, 7, 8]) {
+      expect(size(await jpeg(60, 40, orientation)), `orientation ${orientation}`).toEqual({
+        width: 40,
+        height: 60,
+      });
+    }
+  });
+
+  test("throws on anything else, and on truncated files", async () => {
+    expect(() => imageInfo(new Uint8Array([1, 2, 3]))).toThrow();
+    expect(() => imageInfo(new Uint8Array(0))).toThrow();
+    expect(() => imageInfo(makePng(5, 5).slice(0, 20))).toThrow();
+    const cut = (await jpeg(60, 40)).slice(0, 12);
+    expect(() => imageInfo(cut)).toThrow();
   });
 });

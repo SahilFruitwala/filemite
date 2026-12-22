@@ -3,4 +3,4 @@ allowBuilds:
   sharp: false
   tesseract.js: false
 minimumReleaseAgeExclude:
-  - '@sahil_fruitwala/quire-pdf@1.40.0'
+  - '@sahil_fruitwala/quire-pdf@1.41.1'
