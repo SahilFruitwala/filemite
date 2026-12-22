@@ -4,10 +4,12 @@ import { loadCidMaps } from "@sahil_fruitwala/quire-pdf-cmaps";
 import { loadFonts } from "@sahil_fruitwala/quire-pdf-fonts";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { vi } from "vitest";
 
 import type { ViewerAssets } from "./viewer";
-import { assetUrls, browserAssets } from "./viewer-assets";
+import { browserAssets } from "./viewer-assets";
 
 /**
  * Assets read from the packages' Node entry points (the worker fetches bundler
@@ -21,22 +23,33 @@ export function nodeAssets() {
   return { assets };
 }
 
+/** A data package's browser entry (index.js), which Node's `exports` would not pick. */
+async function browserEntry(name: "quire-pdf-fonts" | "quire-pdf-cmaps") {
+  const { resolve } = createRequire(import.meta.url);
+  const dir = path.dirname(resolve(`@sahil_fruitwala/${name}`));
+  return import(pathToFileURL(path.join(dir, "index.js")).href);
+}
+
 /**
- * The worker's own assets, with `fetch` serving the packages' files: `requested`
- * collects the name of every file asked for. Undo with `vi.unstubAllGlobals()`.
+ * The worker's own assets, with the packages' browser loaders and `fetch`
+ * serving their files: `requested` collects the name of every file asked for.
+ * Undo with `vi.unstubAllGlobals()`.
  */
 export function servedBrowserAssets() {
-  const { resolve } = createRequire(import.meta.url);
   const requested: string[] = [];
-  vi.stubGlobal("fetch", async (url: string) => {
-    const file = Object.keys(assetUrls).find((name) => assetUrls[name] === url);
-    if (!file) return new Response(null, { status: 404 });
-    requested.push(file);
-    const from = file.startsWith("Adobe-") ? "quire-pdf-cmaps" : "quire-pdf-fonts";
-    return new Response(readFileSync(resolve(`@sahil_fruitwala/${from}/${file}`)));
+  vi.stubGlobal("fetch", async (url: URL | string) => {
+    const href = String(url);
+    if (!href.startsWith("file:")) return new Response(null, { status: 404 });
+    requested.push(path.basename(fileURLToPath(href)));
+    return new Response(readFileSync(fileURLToPath(href)));
   });
   // Under Node, quire finds its own WASM.
-  const assets: ViewerAssets = { ...browserAssets, wasm: undefined };
+  const assets: ViewerAssets = {
+    ...browserAssets,
+    wasm: undefined,
+    latinFonts: async () => (await browserEntry("quire-pdf-fonts")).loadFonts(),
+    cidMaps: async () => (await browserEntry("quire-pdf-cmaps")).loadCidMaps(),
+  };
   return { assets, requested };
 }
 

@@ -1,17 +1,26 @@
 import { manifest as cidMapManifest } from "@sahil_fruitwala/quire-pdf-cmaps";
 import { manifest as latinManifest } from "@sahil_fruitwala/quire-pdf-fonts";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
 import { describe, expect, test } from "vitest";
 
-import { assetUrls, browserAssets } from "./viewer-assets";
+import { browserAssets } from "./viewer-assets";
+
+/** The browser entry a bundler reads, as text. */
+function browserEntry(name: string): string {
+  const { resolve } = createRequire(import.meta.url);
+  return readFileSync(path.join(path.dirname(resolve(name)), "index.js"), "utf8");
+}
 
 describe("browser assets", () => {
-  test("have a bundler URL for every file the packages list", () => {
-    const listed = [
-      ...Object.values(latinManifest).flat(),
-      ...Object.values(cidMapManifest),
-    ];
+  test("every file the packages list has a literal URL a bundler can emit", () => {
+    const fonts = browserEntry("@sahil_fruitwala/quire-pdf-fonts");
+    const cidMaps = browserEntry("@sahil_fruitwala/quire-pdf-cmaps");
+    const listed = [...Object.values(latinManifest).flat(), ...Object.values(cidMapManifest)];
     expect(listed.length).toBeGreaterThan(20);
-    expect(listed.filter((file) => !assetUrls[file])).toEqual([]);
+    const literal = (file: string) => `new URL("./${file}", import.meta.url)`;
+    expect(listed.filter((file) => !fonts.includes(literal(file)) && !cidMaps.includes(literal(file)))).toEqual([]);
   });
 
   test("point at the quire WASM", () => {
@@ -19,6 +28,6 @@ describe("browser assets", () => {
   });
 
   test("include no CJK fonts", () => {
-    expect(Object.keys(assetUrls).filter((file) => /Noto\w+(JP|KR|SC|TC)\b|CJK/.test(file))).toEqual([]);
+    expect(Object.values(latinManifest).flat().filter((file) => /Noto\w+(JP|KR|SC|TC)\b|CJK/.test(file))).toEqual([]);
   });
 });
