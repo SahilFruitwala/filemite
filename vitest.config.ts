@@ -10,7 +10,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
-    // MuPDF and Sharp load native/WASM code on first use.
+    // Quire and Sharp load WASM/native code on first use.
     testTimeout: 20_000,
   },
 });

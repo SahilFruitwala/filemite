@@ -75,8 +75,8 @@ guard a past bug fix name its commit.
 | `formatBytes` never shows “1024.0 KB”. | 1 048 575 bytes → “1024.0 KB”. | Shown as “1 MB”. |
 | `intField` accepts plain whole numbers only. | `" "` → 0, `"0x10"` → 16, `"1e3"` → 1000. | Digits only. |
 | `resizeBox` never leaves the page. | `{x:97,y:50,w:2,h:2}` on a 100×100 page, SE drag `(-1,-1)`, `min=6` → `x+w=103`. Forcing the 6 pt floor ignored the 3 pt of room left of the right edge. | Cap `min` (and the result) by the room toward the dragged corner. |
-| Merge copy does not claim links and form fields are kept. | 84b0c97: the merge FAQ said they were. Organize still keeps them (MuPDF `rearrangePages`). | Copy says they are not carried over; the property allows “are kept” only on Organize. |
-| Compressing a PDF with a widget that has no `/AP` does not crash. | fd6f4e8: chained `.get("AP").get("N")` threw on mupdf's null object. | Single path lookup `get(i, "AP", "N")`, which returns a null object. Unit test: `makePdfWithBareAnnotation`. |
+| Merge copy does not claim links and form fields are kept. | 84b0c97: the merge FAQ said they were. Organize still keeps them. | Copy says they are not carried over; the property allows “are kept” only on Organize. |
+| Compressing a PDF with a widget that has no `/AP` does not crash. | fd6f4e8: chained `.get("AP").get("N")` threw on mupdf's null object. | Quire's save handles a missing `/AP`; FileMite no longer walks annotations itself. Unit test: `makePdfWithBareAnnotation`. |
 
 ## Known limits, not fixed
 

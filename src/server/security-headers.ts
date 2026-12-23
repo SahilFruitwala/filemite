@@ -1,14 +1,15 @@
 /**
  * Response headers added to every page. The CSP is tuned to what the app really
- * loads: same-origin assets and PostHog proxy, blob: previews, and MuPDF's WebAssembly
+ * loads: same-origin assets and PostHog proxy, blob: previews, and Quire's WebAssembly
  * in a Web Worker. Inline scripts are allowed because TanStack Start's hydration and the
  * theme bootstrap are inline; everything else is locked to the site's own origin.
  */
 
 const DIRECTIVES: Record<string, string[]> = {
   'default-src': ["'self'"],
-  // 'wasm-unsafe-eval' only matters where MuPDF's worker script is served with this policy
-  // (static assets currently aren't); it is kept so that setup can't silently break the PDF tools.
+  // 'wasm-unsafe-eval' only matters where a worker script that loads WebAssembly is served with
+  // this policy (static assets currently aren't); it is kept so that setup can't silently break
+  // the PDF tools.
   'script-src': ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"],
   'style-src': ["'self'", "'unsafe-inline'"],
   // blob: and data: cover page thumbnails, result previews and canvas exports.

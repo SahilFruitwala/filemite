@@ -33,7 +33,7 @@ Small, fast tools for images and PDFs — one app, one design system.
 | **Round corners & border** — radius, colour, padding *(browser)* | |
 | **Meme** — top and bottom captions *(browser)* | |
 
-Images sent to the server are processed in memory with [Sharp](https://sharp.pixelplumbing.com/) and never stored. Each server tool also has a **Processing: This device** option that runs the same job in a Web Worker instead (`src/features/image/lib/browser-image.worker.ts`: mozjpeg for JPEG, `@jsquash/avif` for AVIF, the browser's encoders for PNG and WebP), so nothing is uploaded; it can't open HEIC, and PNGs come out larger because there's no palette quantisation. PDFs never leave the device: they're handled by [MuPDF](https://mupdf.com) compiled to WebAssembly, running in Web Workers.
+Images sent to the server are processed in memory with [Sharp](https://sharp.pixelplumbing.com/) and never stored. Each server tool also has a **Processing: This device** option that runs the same job in a Web Worker instead (`src/features/image/lib/browser-image.worker.ts`: mozjpeg for JPEG, `@jsquash/avif` for AVIF, the browser's encoders for PNG and WebP), so nothing is uploaded; it can't open HEIC, and PNGs come out larger because there's no palette quantisation. PDFs never leave the device: they're handled by [Quire](https://github.com/SahilFruitwala/quire) compiled to WebAssembly, running in Web Workers.
 
 ## Project layout
 
@@ -44,7 +44,7 @@ src/
     api/image/*           compress, scrub, favicon endpoints (guarded)
   features/
     image/                image tools, API client, helpers
-    pdf/                  PDF tools, MuPDF engine + worker, compression pipeline
+    pdf/                  PDF tools, Quire engine + worker, compression pipeline
   components/
     shell/                header (section switcher + tool tabs), footer, theme
     markup/               on-picture editor (marks, handles, tool palette) shared by Annotate, Sign and Redact
@@ -112,4 +112,4 @@ Old MicroPNG (`/crop`, `/resize`, …) and microPDF (`/merge`, `/split`, …) pa
 
 ## License
 
-[GNU AGPL-3.0-or-later](LICENSE), as required by MuPDF. If you deploy a modified version you must offer its source to your users — the footer's “Source code” link (`SOURCE_URL` in `src/lib/site.ts`) is there for that.
+[GNU AGPL-3.0-or-later](LICENSE). If you deploy a modified version you must offer its source to your users — the footer's “Source code” link (`SOURCE_URL` in `src/lib/site.ts`) is there for that.
