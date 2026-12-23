@@ -1,6 +1,7 @@
 /** Test helpers for the quire-backed viewer. Imports quire only, never MuPDF. */
 import { Pdf, PdfStream } from "@sahil_fruitwala/quire-pdf";
 import { loadCidMaps } from "@sahil_fruitwala/quire-pdf-cmaps";
+import { loadCodecs } from "@sahil_fruitwala/quire-pdf-codecs";
 import { loadFonts } from "@sahil_fruitwala/quire-pdf-fonts";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -19,6 +20,7 @@ export function nodeAssets() {
   const assets: ViewerAssets = {
     latinFonts: () => loadFonts(),
     cidMaps: () => loadCidMaps(),
+    codecs: () => loadCodecs(),
   };
   return { assets };
 }
@@ -43,12 +45,13 @@ export function servedBrowserAssets() {
     requested.push(path.basename(fileURLToPath(href)));
     return new Response(readFileSync(fileURLToPath(href)));
   });
-  // Under Node, quire finds its own WASM.
+  // Under Node, quire and its codecs find their own WASM.
   const assets: ViewerAssets = {
     ...browserAssets,
     wasm: undefined,
     latinFonts: async () => (await browserEntry("quire-pdf-fonts")).loadFonts(),
     cidMaps: async () => (await browserEntry("quire-pdf-cmaps")).loadCidMaps(),
+    codecs: () => loadCodecs(),
   };
   return { assets, requested };
 }

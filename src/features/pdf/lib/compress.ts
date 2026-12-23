@@ -34,6 +34,7 @@ import type { SaveOptions, SaveReport } from "@sahil_fruitwala/quire-pdf";
 import { TARGET_LADDER } from "./compress-presets";
 import { PdfError } from "./errors";
 import { openSource, workFailure } from "./quire-errors";
+import { addCodecs, type ViewerAssets } from "./render-support";
 import type { CompressOptions, PdfSource } from "./types";
 
 export type CompressStats = {
@@ -144,10 +145,13 @@ function saveCompressed(pdf: Pdf, options: CompressOptions): Result {
   return { bytes, stats: statsOf(report, false) };
 }
 
-/** `wasm` is where a bundler put quire's WASM; omit it under Node, which loads it itself. */
-export function createCompressOps(wasm?: string): CompressOps {
+/**
+ * `wasm` is where a bundler put quire's WASM; omit it under Node, which loads it itself.
+ * `codecs` loads the image codecs: without them, JPEG 2000 images keep their colours in grayscale output.
+ */
+export function createCompressOps(wasm?: string, codecs?: ViewerAssets["codecs"]): CompressOps {
   let ready: Promise<void> | undefined;
-  const loaded = () => (ready ??= init(wasm));
+  const loaded = () => (ready ??= codecs ? addCodecs(init(wasm), codecs) : init(wasm).then(() => undefined));
 
   return {
     async compress(source, options, onProgress) {

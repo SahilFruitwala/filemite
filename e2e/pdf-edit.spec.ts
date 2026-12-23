@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { describePdf, greyImage, markerImage, pdfInk, pdfText, samplePdf, textPdf } from './fixtures';
+import { describePdf, greyImage, jpeg2000Pdf, markerImage, pdfInk, pdfText, readPixels, samplePdf, textPdf } from './fixtures';
 
 async function download(page: Page, action: () => Promise<void>) {
   const [file] = await Promise.all([page.waitForEvent('download'), action()]);
@@ -70,6 +70,17 @@ test.describe('PDF to images', () => {
     expect(file.name).toBe('sample-images.zip');
     const text = file.bytes.toString('latin1');
     for (const name of ['sample-page-1.png', 'sample-page-2.png', 'sample-page-3.png']) expect(text).toContain(name);
+  });
+
+  test('draws JPEG 2000 images, which need the codecs WASM', async ({ page }) => {
+    await page.goto('/pdf/to-images');
+    await page.setInputFiles('input[type=file]', jpeg2000Pdf());
+    await expect(page.getByLabel('Page 1')).toBeVisible();
+    await page.getByRole('button', { name: 'Export 1 page' }).click();
+    const file = await download(page, () => page.getByRole('button', { name: 'Download image' }).click());
+    const { width, height, at } = await readPixels(file.bytes);
+    expect(at(Math.floor(width / 4), Math.floor(height / 2))).toEqual([255, 0, 0]);
+    expect(at(Math.floor((width * 3) / 4), Math.floor(height / 2))).toEqual([0, 0, 255]);
   });
 });
 

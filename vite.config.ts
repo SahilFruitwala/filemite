@@ -16,10 +16,10 @@ export default defineConfig({
     },
   },
   // mozjpeg and AVIF ship their own WASM loaders that locate the .wasm file
-  // via import.meta.url, as quire's font and CMap packages locate their
-  // files; pre-bundling would break those paths.
+  // via import.meta.url, as quire's font, CMap and codecs packages locate
+  // their files; pre-bundling would break those paths.
   optimizeDeps: {
-    exclude: ['@jsquash/jpeg', '@jsquash/avif', '@sahil_fruitwala/quire-pdf-fonts', '@sahil_fruitwala/quire-pdf-cmaps'],
+    exclude: ['@jsquash/jpeg', '@jsquash/avif', '@sahil_fruitwala/quire-pdf-fonts', '@sahil_fruitwala/quire-pdf-cmaps', '@sahil_fruitwala/quire-pdf-codecs'],
   },
   worker: {
     format: 'es',

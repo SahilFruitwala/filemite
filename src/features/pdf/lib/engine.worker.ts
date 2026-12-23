@@ -28,7 +28,8 @@ type JobOp = Exclude<EngineOp, ViewerOp | PageOp | ConvertOp | EditOp>;
  * loads lazily (quire's WASM is several MB). A worker preloads what its role
  * needs: the preview worker only the viewer, the jobs worker everything else.
  * They share no state: every op opens the bytes it is sent. Rendering pages
- * to images fetches fonts and CID maps on first use.
+ * to images fetches fonts, CID maps and image codecs on first use, and
+ * compressing fetches the image codecs.
  */
 const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "convert" | "edit" | "jobs"> = {
   open: "viewer",
@@ -121,9 +122,9 @@ function loadEditHandlers() {
 function loadJobHandlers() {
   jobHandlers ??= Promise.all([
     import("./compress"),
-    import("@sahil_fruitwala/quire-pdf/quire_bg.wasm?url"),
-  ]).then(([{ createCompressOps }, { default: wasm }]) => {
-    const compress = createCompressOps(wasm);
+    import("./viewer-assets"),
+  ]).then(([{ createCompressOps }, { browserAssets }]) => {
+    const compress = createCompressOps(browserAssets.wasm, browserAssets.codecs);
     return {
       compress: ({ source, options }, progress) => compress.compress(source, options, progress),
       compressToTarget: ({ source, targetBytes, grayscale }, progress) =>

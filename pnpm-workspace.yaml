@@ -5,4 +5,5 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@sahil_fruitwala/quire-pdf@1.41.1'
   - '@sahil_fruitwala/quire-pdf-cmaps@1.0.1'
+  - '@sahil_fruitwala/quire-pdf-codecs@1.41.1'
   - '@sahil_fruitwala/quire-pdf-fonts@1.0.1'

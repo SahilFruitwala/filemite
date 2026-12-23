@@ -7,10 +7,10 @@ import { describe, expect, test } from "vitest";
 
 import { browserAssets } from "./viewer-assets";
 
-/** The browser entry a bundler reads, as text. */
-function browserEntry(name: string): string {
+/** The browser entry a bundler reads (or another file next to it), as text. */
+function browserEntry(name: string, file = "index.js"): string {
   const { resolve } = createRequire(import.meta.url);
-  return readFileSync(path.join(path.dirname(resolve(name)), "index.js"), "utf8");
+  return readFileSync(path.join(path.dirname(resolve(name)), file), "utf8");
 }
 
 describe("browser assets", () => {
@@ -21,6 +21,11 @@ describe("browser assets", () => {
     expect(listed.length).toBeGreaterThan(20);
     const literal = (file: string) => `new URL("./${file}", import.meta.url)`;
     expect(listed.filter((file) => !fonts.includes(literal(file)) && !cidMaps.includes(literal(file)))).toEqual([]);
+  });
+
+  test("the codecs package names its WASM with a literal URL a bundler can emit", () => {
+    const loader = browserEntry("@sahil_fruitwala/quire-pdf-codecs", "quire_codecs.js");
+    expect(loader).toContain("new URL('quire_codecs_bg.wasm', import.meta.url)");
   });
 
   test("point at the quire WASM", () => {

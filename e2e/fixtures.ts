@@ -2,6 +2,8 @@
 import { Pdf } from '@sahil_fruitwala/quire-pdf';
 import sharp from 'sharp';
 
+import { jpxPdf } from '../src/features/pdf/lib/test-codec-pdfs';
+
 type Upload = { name: string; mimeType: string; buffer: Buffer };
 
 /** A 300×200 blue PNG with a 40×40 red square in the top-left corner — makes orientation visible. */
@@ -69,6 +71,11 @@ export function textPdf(): Upload {
   pdf.insertBlankPage(1, { width: 300, height: 400 });
   pdf.drawText(0, 'Secret 1', [50, 83, 290, 113], { font: 'Helvetica', size: 24 });
   return { name: 'text.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf.save()) };
+}
+
+/** A one-page 100×50 PDF filled by a JPEG 2000 image: red on the left, blue on the right. */
+export function jpeg2000Pdf(): Upload {
+  return { name: 'jpeg2000.pdf', mimeType: 'application/pdf', buffer: Buffer.from(jpxPdf()) };
 }
 
 /** The text on each page of a PDF. */
