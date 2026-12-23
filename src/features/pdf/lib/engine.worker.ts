@@ -1,97 +1,147 @@
 /// <reference lib="webworker" />
-import type * as mupdf from "mupdf";
-
-import { isOutOfMemory, TOO_LARGE_MESSAGE } from "./errors";
+import { isOutOfMemory, PdfError, TOO_LARGE_MESSAGE } from "./errors";
 import type {
-  EngineApi,
+  EngineArgs,
+  EngineOp,
   EngineRequest,
   EngineResponse,
+  EngineResult,
 } from "./protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-// MuPDF initialises its WASM with a top-level await. Messages that arrive
-// before a listener exists are dropped, so the listener is registered first
-// and the engine is loaded lazily behind it. mozjpeg is optional: if it
-// fails to load, compression falls back to MuPDF's JPEG encoder.
-const engine = Promise.all([
-  import("./operations"),
-  import("./jpeg-encoder")
-    .then((encoder) => encoder.loadJpegEncoder())
-    .catch((error) => console.warn("mozjpeg unavailable, using MuPDF JPEG", error)),
-]).then(([operations]) => operations);
-
 type Progress = (done: number, total: number) => void;
-type Handlers = {
-  [Op in keyof EngineApi]: (
-    args: Parameters<EngineApi[Op]>[0],
-    progress: Progress
-  ) => ReturnType<EngineApi[Op]>;
+type Handler<Op extends EngineOp> = (
+  args: EngineArgs<Op>,
+  progress: Progress
+) => EngineResult<Op> | Promise<EngineResult<Op>>;
+type Handlers<Ops extends EngineOp> = { [Op in Ops]: Handler<Op> };
+
+type ViewerOp = "open" | "render" | "pageSize" | "close";
+type PageOp = "merge" | "split" | "extract" | "organize";
+type ConvertOp = "imagesToPdf" | "renderImages";
+type EditOp = "overlay" | "redact";
+type JobOp = Exclude<EngineOp, ViewerOp | PageOp | ConvertOp | EditOp>;
+
+/**
+ * Which handler set runs each op. Every op goes through quire, and each set
+ * loads lazily (quire's WASM is several MB). A worker preloads what its role
+ * needs: the preview worker only the viewer, the jobs worker everything else.
+ * They share no state: every op opens the bytes it is sent. Rendering pages
+ * to images fetches fonts, CID maps and image codecs on first use, and
+ * compressing fetches the image codecs.
+ */
+const ENGINE_OF_OP: Record<EngineOp, "viewer" | "pages" | "convert" | "edit" | "jobs"> = {
+  open: "viewer",
+  render: "viewer",
+  pageSize: "viewer",
+  close: "viewer",
+  merge: "pages",
+  split: "pages",
+  extract: "pages",
+  organize: "pages",
+  imagesToPdf: "convert",
+  renderImages: "convert",
+  overlay: "edit",
+  redact: "edit",
+  compress: "jobs",
+  compressToTarget: "jobs",
 };
 
-/** Documents opened for previewing, keyed by the client's document id. */
-const openDocs = new Map<string, mupdf.PDFDocument>();
+// Messages that arrive before a listener exists are dropped, so the listener
+// is registered first and the engines are loaded lazily behind it.
+let viewerHandlers: Promise<Handlers<ViewerOp>> | undefined;
+let pageHandlers: Promise<Handlers<PageOp>> | undefined;
+let convertHandlers: Promise<Handlers<ConvertOp>> | undefined;
+let editHandlers: Promise<Handlers<EditOp>> | undefined;
+let jobHandlers: Promise<Handlers<JobOp>> | undefined;
 
-type Operations = Awaited<typeof engine>;
-
-const createHandlers = ({
-  PdfError,
-  addOverlays,
-  compressPdf,
-  compressToTarget,
-  extractPages,
-  getPageCount,
-  getPageSize,
-  imagesToPdf,
-  mergePdfs,
-  openPdf,
-  organizePages,
-  redactAreas,
-  renderPage,
-  renderPagesToImages,
-  splitPdf,
-}: Operations): Handlers => ({
-  open({ docId, source }) {
-    openDocs.get(docId)?.destroy();
-    const doc = openPdf(source);
-    try {
-      const pageCount = getPageCount(doc);
-      openDocs.set(docId, doc);
-      return { pageCount };
-    } catch (error) {
-      doc.destroy();
-      throw error;
+function loadViewerHandlers() {
+  viewerHandlers ??= Promise.all([import("./viewer"), import("./viewer-assets")]).then(
+    ([{ createViewer }, { browserAssets }]) => {
+      const viewer = createViewer(browserAssets);
+      void viewer.preload().catch(() => {
+        // Reported to whoever asks next: open and render await the same loading.
+      });
+      return {
+        open: ({ docId, source }) => viewer.open(docId, source),
+        render: ({ docId, pageIndex, width }) => viewer.render(docId, pageIndex, width),
+        pageSize: ({ docId, pageIndex }) => viewer.pageSize(docId, pageIndex),
+        close: ({ docId }) => viewer.close(docId),
+      };
     }
-  },
-  render({ docId, pageIndex, width }) {
-    const doc = openDocs.get(docId);
-    if (!doc) throw new PdfError("This document is no longer open.", "unknown");
-    return renderPage(doc, pageIndex, width);
-  },
-  pageSize({ docId, pageIndex }) {
-    const doc = openDocs.get(docId);
-    if (!doc) throw new PdfError("This document is no longer open.", "unknown");
-    return getPageSize(doc, pageIndex);
-  },
-  close({ docId }) {
-    openDocs.get(docId)?.destroy();
-    openDocs.delete(docId);
-  },
-  merge: ({ sources, options }, progress) => mergePdfs(sources, options, progress),
-  split: ({ source, groups }, progress) => splitPdf(source, groups, progress),
-  extract: ({ source, pages }) => extractPages(source, pages),
-  organize: ({ source, edits }) => organizePages(source, edits),
-  imagesToPdf: ({ images, options }, progress) => imagesToPdf(images, options, progress),
-  renderImages: ({ source, pages, options }, progress) =>
-    renderPagesToImages(source, pages, options, progress),
-  overlay: ({ source, overlays }) => addOverlays(source, overlays),
-  redact: ({ source, boxes }) => redactAreas(source, boxes),
-  compress: ({ source, options }, progress) => compressPdf(source, options, progress),
-  compressToTarget: ({ source, targetBytes, grayscale }, progress) =>
-    compressToTarget(source, targetBytes, grayscale, progress),
-});
+  );
+  return viewerHandlers;
+}
 
-const ready = engine.then((ops) => ({ ops, handlers: createHandlers(ops) }));
+function loadPageHandlers() {
+  pageHandlers ??= Promise.all([
+    import("./pages"),
+    import("@sahil_fruitwala/quire-pdf/quire_bg.wasm?url"),
+  ]).then(([{ createPageOps }, { default: wasm }]) => {
+    const pages = createPageOps(wasm);
+    return {
+      merge: ({ sources, options }, progress) => pages.merge(sources, options, progress),
+      split: ({ source, groups }, progress) => pages.split(source, groups, progress),
+      extract: ({ source, pages: selection }) => pages.extract(source, selection),
+      organize: ({ source, edits }) => pages.organize(source, edits),
+    };
+  });
+  return pageHandlers;
+}
+
+function loadConvertHandlers() {
+  convertHandlers ??= Promise.all([import("./convert"), import("./viewer-assets")]).then(
+    ([{ createConvertOps }, { browserAssets }]) => {
+      const convert = createConvertOps(browserAssets);
+      return {
+        imagesToPdf: ({ images, options }, progress) =>
+          convert.imagesToPdf(images, options, progress),
+        renderImages: ({ source, pages, options }, progress) =>
+          convert.renderImages(source, pages, options, progress),
+      };
+    }
+  );
+  return convertHandlers;
+}
+
+function loadEditHandlers() {
+  editHandlers ??= Promise.all([
+    import("./edit"),
+    import("@sahil_fruitwala/quire-pdf/quire_bg.wasm?url"),
+  ]).then(([{ createEditOps }, { default: wasm }]) => {
+    const edit = createEditOps(wasm);
+    return {
+      overlay: ({ source, overlays }) => edit.overlay(source, overlays),
+      redact: ({ source, boxes }) => edit.redact(source, boxes),
+    };
+  });
+  return editHandlers;
+}
+
+function loadJobHandlers() {
+  jobHandlers ??= Promise.all([
+    import("./compress"),
+    import("./viewer-assets"),
+  ]).then(([{ createCompressOps }, { browserAssets }]) => {
+    const compress = createCompressOps(browserAssets.wasm, browserAssets.codecs);
+    return {
+      compress: ({ source, options }, progress) => compress.compress(source, options, progress),
+      compressToTarget: ({ source, targetBytes, grayscale }, progress) =>
+        compress.compressToTarget(source, targetBytes, grayscale, progress),
+    };
+  });
+  return jobHandlers;
+}
+
+// The worker's role is its name (see engine.ts).
+if (self.name.endsWith("preview")) loadViewerHandlers().catch(() => {});
+else {
+  loadJobHandlers().catch(() => {});
+  loadPageHandlers().catch(() => {});
+  loadConvertHandlers().catch(() => {});
+  loadEditHandlers().catch(() => {});
+}
 
 function collectTransfers(value: unknown, out: Transferable[] = []): Transferable[] {
   if (value instanceof Uint8Array) {
@@ -110,9 +160,19 @@ function reply(message: EngineResponse, transfer: Transferable[] = []) {
 
 self.onmessage = async (event: MessageEvent<EngineRequest>) => {
   const { id, op, args } = event.data;
-  let loaded: Awaited<typeof ready>;
+  let handler: (args: unknown, progress: Progress) => unknown;
   try {
-    loaded = await ready;
+    const engine = ENGINE_OF_OP[op];
+    const handlers = await (engine === "viewer"
+      ? loadViewerHandlers()
+      : engine === "pages"
+        ? loadPageHandlers()
+        : engine === "convert"
+          ? loadConvertHandlers()
+          : engine === "edit"
+            ? loadEditHandlers()
+            : loadJobHandlers());
+    handler = (handlers as Record<string, typeof handler>)[op];
   } catch (error) {
     console.error(error);
     reply({
@@ -123,15 +183,13 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
     });
     return;
   }
-  const { ops, handlers } = loaded;
   try {
-    const handler = handlers[op] as (args: unknown, progress: Progress) => unknown;
-    const result = handler(args, (done, total) =>
+    const result = await handler(args, (done, total) =>
       reply({ id, type: "progress", done, total })
     );
     reply({ id, type: "result", result }, collectTransfers(result));
   } catch (error) {
-    if (error instanceof ops.PdfError) {
+    if (error instanceof PdfError) {
       reply({ id, type: "error", message: error.message, code: error.code });
     } else {
       console.error(error);

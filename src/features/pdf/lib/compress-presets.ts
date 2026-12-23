@@ -4,6 +4,11 @@ import type { CompressOptions } from "./types";
 export type CompressLevel = "light" | "balanced" | "strong";
 export type CompressPreset = Omit<CompressOptions, "grayscale">;
 
+/**
+ * `minQuality` is the lowest JPEG quality used, even where less would still reach
+ * `minSsim`. It must not rise from one preset to the next stronger one, or the
+ * stronger one can make larger files.
+ */
 export const COMPRESS_PRESETS: Record<CompressLevel, CompressPreset> = {
   light: {
     dpi: 200,
@@ -17,7 +22,7 @@ export const COMPRESS_PRESETS: Record<CompressLevel, CompressPreset> = {
   balanced: {
     dpi: 150,
     minSsim: 0.955,
-    minQuality: 45,
+    minQuality: 30,
     maxQuality: 85,
     minPalettePsnr: 40,
     bilevelDpi: 300,
@@ -26,7 +31,7 @@ export const COMPRESS_PRESETS: Record<CompressLevel, CompressPreset> = {
   strong: {
     dpi: 100,
     minSsim: 0.93,
-    minQuality: 35,
+    minQuality: 30,
     maxQuality: 75,
     minPalettePsnr: 36,
     bilevelDpi: 200,

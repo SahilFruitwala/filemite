@@ -1,21 +1,12 @@
 /**
  * Property tests for PDF helpers that used to sit outside the invariant
- * suite: page ranges, page order, content streams, image analysis, signatures
- * and Images-to-PDF layout. Blocks that guard a past bug fix name its commit.
+ * suite: page ranges, page order, compression, signatures and Images-to-PDF
+ * layout. Blocks that guard a past bug fix name its commit.
  */
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { optimizeContentStream, roundNumberToken } from './content-stream';
-import {
-  MAX_GRAPHIC_COLORS,
-  bitsForPalette,
-  colorHistogram,
-  packIndices,
-  pngPredict,
-  ssim,
-  threshold,
-  toLuma,
-} from './image-analysis';
+import { createCompressOps } from './compress';
+import { COMPRESS_PRESETS } from './compress-presets';
 import { layoutImagePage, type ImagePageOptions } from './image-pages';
 import { hexToRgb, encodeLatin } from './overlay';
 import {
@@ -27,8 +18,8 @@ import {
 } from './page-ranges';
 import { initialSlots, moveSlot, reverseSlots, rotateAll, turn, type Rotation } from './page-order';
 import { contentBounds, inkFromPaper } from './signature';
-
-const encoder = new TextEncoder();
+import { makePdf } from './test-pdf';
+import { inspectPdf } from './test-viewer';
 
 describe('parseRanges / formatRanges', () => {
   const pageSet = fc.integer({ min: 1, max: 40 }).chain((n) =>
@@ -163,138 +154,25 @@ describe('page-order', () => {
   });
 });
 
-describe('roundNumberToken', () => {
-  const real = fc
-    .tuple(
-      fc.constantFrom('', '-', '+'),
-      fc.integer({ min: 0, max: 1_000_000 }),
-      fc.stringMatching(/^[0-9]{1,12}$/),
-    )
-    .map(([sign, whole, frac]) => `${sign}${whole}.${frac}`);
-
-  test('never lengthens a token, and a shortened real is still the same number to the kept digits', () => {
-    fc.assert(
-      fc.property(fc.oneof(real, fc.stringMatching(/^[A-Za-z/]{1,8}$/), fc.integer({ min: -9999, max: 9999 }).map(String)), (token) => {
-        const out = roundNumberToken(token);
-        if (out.length > token.length) return false;
-        if (!/^[+-]?(\d+\.\d*|\.\d+)$/.test(token)) return out === token;
-        const value = Number(token);
-        if (!Number.isFinite(value)) return out === token;
-        return Math.abs(Number(out) - value) <= Math.max(1e-3, Math.abs(value) * 1e-4) + 1e-9;
-      }),
-    );
-  });
-});
-
-describe('optimizeContentStream', () => {
-  test('never throws; a rewritten stream is no longer than the original', () => {
-    fc.assert(
-      fc.property(fc.uint8Array({ minLength: 0, maxLength: 200 }), (bytes) => {
-        const out = optimizeContentStream(bytes);
-        return out === null || out.length <= bytes.length;
-      }),
-    );
-  });
-
-  test('drops comments, keeps parenthesised strings, and gives up on inline images', () => {
-    const comments = encoder.encode('100 200 m % a comment\n300 400 l');
-    const rewritten = optimizeContentStream(comments);
-    expect(rewritten).not.toBeNull();
-    expect(new TextDecoder().decode(rewritten!)).not.toContain('%');
-    expect(optimizeContentStream(encoder.encode('BI /W 1 ID data EI'))).toBeNull();
-    const literal = encoder.encode('(hello (nested) world) Tj');
-    const kept = optimizeContentStream(literal);
-    expect(new TextDecoder().decode(kept!)).toContain('(hello (nested) world)');
-  });
-});
-
-describe('image-analysis', () => {
-  const rgb = fc.integer({ min: 1, max: 24 }).chain((w) =>
-    fc.integer({ min: 1, max: 24 }).chain((h) =>
-      fc.record({
-        width: fc.constant(w),
-        height: fc.constant(h),
-        pixels: fc.uint8Array({ minLength: w * h * 3, maxLength: w * h * 3 }),
-      }),
-    ),
-  );
-
-  test('histogram counts sum to the pixel count, or bail out past the graphic cap', () => {
-    fc.assert(
-      fc.property(rgb, fc.constantFrom(1, 3) as fc.Arbitrary<1 | 3>, ({ pixels, width, height }, channels) => {
-        const data = channels === 3 ? pixels : toLuma(pixels, 3);
-        const hist = colorHistogram(data, channels);
-        if (!hist) return data.length / channels > MAX_GRAPHIC_COLORS;
-        let total = 0;
-        for (const count of hist.counts) total += count;
-        return total === width * height && hist.colors.length === hist.counts.length;
-      }),
-    );
-  });
-
-  test('ssim of an image with itself is 1', () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 32 }),
-        fc.integer({ min: 1, max: 32 }),
-        (width, height) => {
-          const luma = new Uint8Array(width * height);
-          for (let i = 0; i < luma.length; i++) luma[i] = (i * 37) & 255;
-          return ssim(luma, luma, width, height) === 1;
+describe('compress (quire)', () => {
+  test('any preset keeps the page count, page sizes and text of a text document', async () => {
+    const { compress } = createCompressOps();
+    const levels = Object.keys(COMPRESS_PRESETS) as (keyof typeof COMPRESS_PRESETS)[];
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ min: 1, max: 4 }),
+        fc.constantFrom(...levels),
+        fc.boolean(),
+        async (pages, level, grayscale) => {
+          const source = makePdf(pages);
+          const { bytes } = await compress({ bytes: source }, { ...COMPRESS_PRESETS[level], grayscale });
+          const before = inspectPdf(source);
+          const after = inspectPdf(bytes);
+          expect(after.widths).toEqual(before.widths);
+          expect(after.texts).toEqual(before.texts);
         },
       ),
-    );
-  });
-
-  test('packIndices is inverted by unpacking the same bit depth', () => {
-    const bitsArb = fc.constantFrom(1, 2, 4, 8) as fc.Arbitrary<1 | 2 | 4 | 8>;
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 17 }),
-        fc.integer({ min: 1, max: 8 }),
-        bitsArb,
-        (width, height, bits) => {
-          const mask = (1 << bits) - 1;
-          const indices = Uint8Array.from({ length: width * height }, (_, i) => i & mask);
-          const packed = packIndices(indices, width, height, bits);
-          const back = unpackIndices(packed, width, height, bits);
-          return back.every((value, i) => value === indices[i]);
-        },
-      ),
-    );
-  });
-
-  test('bitsForPalette is the smallest 1/2/4/8 that can hold the palette', () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 1, max: 256 }), (size) => {
-        const bits = bitsForPalette(size);
-        return 2 ** bits >= size && [1, 2, 4, 8].filter((b) => 2 ** b >= size)[0] === bits;
-      }),
-    );
-  });
-
-  test('pngPredict is inverted by the PNG filter reconstruction', () => {
-    fc.assert(
-      fc.property(rgb, fc.constantFrom(1, 3), ({ pixels, width, height }, channels) => {
-        const data = channels === 3 ? pixels : toLuma(pixels, 3);
-        const predicted = pngPredict(data, width, height, channels);
-        const row = width * channels;
-        if (predicted.length !== (row + 1) * height) return false;
-        for (let y = 0; y < height; y++) {
-          if (predicted[y * (row + 1)] > 4) return false;
-        }
-        const back = unfilterPng(predicted, width, height, channels);
-        return back.every((value, i) => value === data[i]);
-      }),
-    );
-  });
-
-  test('threshold is 1 exactly on luma at or below the cutoff', () => {
-    fc.assert(
-      fc.property(fc.uint8Array({ minLength: 1, maxLength: 64 }), fc.nat(255), (luma, cutoff) => {
-        const out = threshold(luma, cutoff);
-        return out.every((bit, i) => bit === (luma[i] <= cutoff ? 1 : 0));
-      }),
+      { numRuns: 12 },
     );
   });
 });
@@ -413,47 +291,3 @@ describe('hexToRgb / encodeLatin', () => {
     );
   });
 });
-
-function unpackIndices(packed: Uint8Array, width: number, height: number, bits: 1 | 2 | 4 | 8) {
-  if (bits === 8) return packed;
-  const perByte = 8 / bits;
-  const rowBytes = Math.ceil(width / perByte);
-  const out = new Uint8Array(width * height);
-  const mask = (1 << bits) - 1;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const shift = 8 - bits * ((x % perByte) + 1);
-      out[y * width + x] = (packed[y * rowBytes + Math.floor(x / perByte)] >> shift) & mask;
-    }
-  }
-  return out;
-}
-
-function unfilterPng(predicted: Uint8Array, width: number, height: number, channels: number) {
-  const row = width * channels;
-  const out = new Uint8Array(row * height);
-  let previous = new Uint8Array(row);
-  for (let y = 0; y < height; y++) {
-    const filter = predicted[y * (row + 1)];
-    const line = predicted.subarray(y * (row + 1) + 1, (y + 1) * (row + 1));
-    const current = out.subarray(y * row, (y + 1) * row);
-    for (let x = 0; x < row; x++) {
-      const left = x >= channels ? current[x - channels] : 0;
-      const up = previous[x];
-      const upLeft = x >= channels ? previous[x - channels] : 0;
-      let recon = 0;
-      if (filter === 1) recon = left;
-      else if (filter === 2) recon = up;
-      else if (filter === 3) recon = (left + up) >> 1;
-      else if (filter === 4) {
-        const pa = Math.abs(up - upLeft);
-        const pb = Math.abs(left - upLeft);
-        const pc = Math.abs(left + up - 2 * upLeft);
-        recon = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
-      }
-      current[x] = (line[x] + recon) & 255;
-    }
-    previous = Uint8Array.from(current);
-  }
-  return out;
-}
