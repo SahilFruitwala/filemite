@@ -59,6 +59,28 @@ describe("compressPdf", () => {
     expect(await size("strong")).toBeLessThanOrEqual(await size("light"));
   });
 
+  test("each preset is at least as small as the one before on a soft photo below every preset's resolution", async () => {
+    // Drawn at 72 dpi, so no preset resamples it, and easy enough to reach each preset's quality floor.
+    const width = 400;
+    const pixels = Buffer.alloc(width * width * 3);
+    for (let i = 0; i < pixels.length; i++) {
+      const x = Math.floor(i / 3) % width;
+      const y = Math.floor(i / 3 / width);
+      pixels[i] = 128 + 60 * Math.sin(x / 9 + (i % 3)) + 60 * Math.cos(y / 13);
+    }
+    const jpeg = await sharp(pixels, { raw: { width, height: width, channels: 3 } }).jpeg({ quality: 98 }).toBuffer();
+    using pdf = Pdf.create();
+    pdf.insertBlankPage(1, { width, height: width });
+    pdf.placeImage(0, new Uint8Array(jpeg), [0, 0, width, width]);
+    const bytes = pdf.save();
+    const sizes: number[] = [];
+    for (const level of ["light", "balanced", "strong"] as const) {
+      sizes.push((await compressPdf({ bytes }, { ...COMPRESS_PRESETS[level], grayscale: false })).bytes.length);
+    }
+    expect(sizes[1]).toBeLessThanOrEqual(sizes[0]);
+    expect(sizes[2]).toBeLessThanOrEqual(sizes[1]);
+  });
+
   test("converts images to gray when asked", async () => {
     const { bytes } = await compressPdf(
       { bytes: imagePdf },
