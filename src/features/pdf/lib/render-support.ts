@@ -25,7 +25,7 @@ export type ViewerAssets = {
   wasm?: string;
   /** Latin and symbol substitutes, small enough to load up front. */
   latinFonts(): Promise<Partial<Record<FontSlot, Uint8Array[]>>>;
-  /** Adobe's CID → Unicode maps (about 1 MB), needed before opening a CJK document. */
+  /** Adobe's CJK character maps (about 1.7 MB), needed before opening a CJK document. */
   cidMaps(): Promise<Uint8Array[]>;
   /** JPEG 2000 and JBIG2 decoders (a second, 0.45 MB WASM), needed before opening a document. */
   codecs(): Promise<Codecs>;

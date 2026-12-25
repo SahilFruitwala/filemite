@@ -200,14 +200,14 @@ importers:
         specifier: ^1.6.0
         version: 1.6.0
       '@sahil_fruitwala/quire-pdf':
-        specifier: ^1.41.1
-        version: 1.41.1
+        specifier: ^1.42.1
+        version: 1.42.1
       '@sahil_fruitwala/quire-pdf-cmaps':
-        specifier: ^1.0.1
-        version: 1.0.1
+        specifier: ^2.0.0
+        version: 2.0.0
       '@sahil_fruitwala/quire-pdf-codecs':
-        specifier: ^1.41.1
-        version: 1.41.1
+        specifier: ^1.42.1
+        version: 1.42.1
       '@sahil_fruitwala/quire-pdf-fonts':
         specifier: ^1.0.1
         version: 1.0.1
@@ -930,17 +930,17 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@sahil_fruitwala/quire-pdf-cmaps@1.0.1':
-    resolution: {integrity: sha512-ChkQj4zIJmoJXH4vizjGVU/KPWV2clm4wq/qgPG2fJIg3vUSqQ1wtTxkHxFv5sxtsl8NIese6sE28K3aMrWaqA==}
+  '@sahil_fruitwala/quire-pdf-cmaps@2.0.0':
+    resolution: {integrity: sha512-69mLal7NVmts5xwECNyR0qpLjtzocZs5zBiuDLYaz6jNJTfPxo4YmNEqGBBxf1d7wSiwDB4C30T8KQDMicqJZg==}
 
-  '@sahil_fruitwala/quire-pdf-codecs@1.41.1':
-    resolution: {integrity: sha512-NNRqBbfXnVNNYIGfffLABEtiwBHwMYTYXQaQdTRYqPNbkKSIlDGWmJ91vZxozKqg7Qbw3TW2A2mFPQFSs2h73w==}
+  '@sahil_fruitwala/quire-pdf-codecs@1.42.1':
+    resolution: {integrity: sha512-lbUjL7yz3fPSB+H9GhndAddFeKD0qlfW6qbik+4FnNvLg2n/r12c0NupZQURRL2qPKKl43/q9blsvmykmaeybQ==}
 
   '@sahil_fruitwala/quire-pdf-fonts@1.0.1':
     resolution: {integrity: sha512-tzKf/nC/Rr8NhJGnMAJRCHEsloSUXeHUmmcV0YNWlMyH9L55erW3+aKmFmMdpqYg6tciV3TNF+t3K1d7LPh79w==}
 
-  '@sahil_fruitwala/quire-pdf@1.41.1':
-    resolution: {integrity: sha512-sBxrjbTGV4rqQx25/P/QXj76aUdAwVTMcnnvUF36HrxHpmGufoPIlKrjhISdihTssaDJziM0wAaJZNYz0HmbNQ==}
+  '@sahil_fruitwala/quire-pdf@1.42.1':
+    resolution: {integrity: sha512-gzNfYJggLoDWXIEFfLb/kyi1t/xnyRL4EtudQ+lHOss1Mqr+pShw7bhPmlu5eBCuUoUsXy0gyduMnPJIdyWS8A==}
 
   '@tailwindcss/node@4.3.3':
     resolution: {integrity: sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==}
@@ -3060,13 +3060,13 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@sahil_fruitwala/quire-pdf-cmaps@1.0.1': {}
+  '@sahil_fruitwala/quire-pdf-cmaps@2.0.0': {}
 
-  '@sahil_fruitwala/quire-pdf-codecs@1.41.1': {}
+  '@sahil_fruitwala/quire-pdf-codecs@1.42.1': {}
 
   '@sahil_fruitwala/quire-pdf-fonts@1.0.1': {}
 
-  '@sahil_fruitwala/quire-pdf@1.41.1': {}
+  '@sahil_fruitwala/quire-pdf@1.42.1': {}
 
   '@tailwindcss/node@4.3.3':
     dependencies:

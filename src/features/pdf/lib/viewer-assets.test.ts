@@ -1,4 +1,4 @@
-import { manifest as cidMapManifest } from "@sahil_fruitwala/quire-pdf-cmaps";
+import { encodings as cidEncodings, manifest as cidMapManifest } from "@sahil_fruitwala/quire-pdf-cmaps";
 import { manifest as latinManifest } from "@sahil_fruitwala/quire-pdf-fonts";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -17,7 +17,11 @@ describe("browser assets", () => {
   test("every file the packages list has a literal URL a bundler can emit", () => {
     const fonts = browserEntry("@sahil_fruitwala/quire-pdf-fonts");
     const cidMaps = browserEntry("@sahil_fruitwala/quire-pdf-cmaps");
-    const listed = [...Object.values(latinManifest).flat(), ...Object.values(cidMapManifest)];
+    const listed = [
+      ...Object.values(latinManifest).flat(),
+      ...Object.values(cidMapManifest),
+      ...Object.values(cidEncodings),
+    ];
     expect(listed.length).toBeGreaterThan(20);
     const literal = (file: string) => `new URL("./${file}", import.meta.url)`;
     expect(listed.filter((file) => !fonts.includes(literal(file)) && !cidMaps.includes(literal(file)))).toEqual([]);

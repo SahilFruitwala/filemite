@@ -121,7 +121,7 @@ export const alternatives: Alternative[] = [
       {
         question: 'Does Filemite upload my PDFs like iLovePDF does?',
         answer:
-          'No. Filemite’s PDF tools run in your browser using MuPDF compiled to WebAssembly, so the file stays on your device. You can check the open-source code on GitHub.',
+          'No. Filemite’s PDF tools run in your browser using Quire, a PDF engine compiled to WebAssembly, so the file stays on your device. You can check the open-source code on GitHub.',
       },
       {
         question: 'What can iLovePDF do that Filemite cannot?',

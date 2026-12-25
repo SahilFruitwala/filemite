@@ -1,4 +1,4 @@
-import { manifest as cidMapManifest } from "@sahil_fruitwala/quire-pdf-cmaps";
+import { encodings as cidEncodings, manifest as cidMapManifest } from "@sahil_fruitwala/quire-pdf-cmaps";
 import { manifest as latinManifest } from "@sahil_fruitwala/quire-pdf-fonts";
 import sharp from "sharp";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -217,7 +217,11 @@ describe("viewer: CJK fonts that the PDF does not embed", () => {
     expect(await inkPixels(jpeg, { left: 0, top: 0, width: 600, height: 150 })).toBe(0);
     expect(await inkPixels(jpeg, { left: 0, top: 160, width: 600, height: 80 })).toBeGreaterThan(300);
     expect(requested.sort()).toEqual(
-      [...Object.values(latinManifest).flat(), ...Object.values(cidMapManifest)].sort()
+      [
+        ...Object.values(latinManifest).flat(),
+        ...Object.values(cidMapManifest),
+        ...Object.values(cidEncodings),
+      ].sort()
     );
     expect(warn).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
