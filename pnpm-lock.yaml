@@ -200,14 +200,14 @@ importers:
         specifier: ^1.6.0
         version: 1.6.0
       '@sahil_fruitwala/quire-pdf':
-        specifier: ^1.41.4
-        version: 1.41.4
+        specifier: ^1.41.12
+        version: 1.41.12
       '@sahil_fruitwala/quire-pdf-cmaps':
         specifier: ^1.0.1
         version: 1.0.1
       '@sahil_fruitwala/quire-pdf-codecs':
-        specifier: ^1.41.4
-        version: 1.41.4
+        specifier: ^1.41.12
+        version: 1.41.12
       '@sahil_fruitwala/quire-pdf-fonts':
         specifier: ^1.0.1
         version: 1.0.1
@@ -933,14 +933,14 @@ packages:
   '@sahil_fruitwala/quire-pdf-cmaps@1.0.1':
     resolution: {integrity: sha512-ChkQj4zIJmoJXH4vizjGVU/KPWV2clm4wq/qgPG2fJIg3vUSqQ1wtTxkHxFv5sxtsl8NIese6sE28K3aMrWaqA==}
 
-  '@sahil_fruitwala/quire-pdf-codecs@1.41.4':
-    resolution: {integrity: sha512-rcCpTxxDLurPQTPmjv85MfKwrIhQSeV5QUquf3YPYcHzI7D/Z0/XTabemTJxR1RRllmCadmH0wOp/Gfc7IEdpQ==}
+  '@sahil_fruitwala/quire-pdf-codecs@1.41.12':
+    resolution: {integrity: sha512-Cnn9hD3JSJPp2olY7D/OQGZgLAiXdYMJTBFQ60lYyXFfAkXPp8A7iGoIvd7p45/H9bcDq2euJonzEaDGA44ozg==}
 
   '@sahil_fruitwala/quire-pdf-fonts@1.0.1':
     resolution: {integrity: sha512-tzKf/nC/Rr8NhJGnMAJRCHEsloSUXeHUmmcV0YNWlMyH9L55erW3+aKmFmMdpqYg6tciV3TNF+t3K1d7LPh79w==}
 
-  '@sahil_fruitwala/quire-pdf@1.41.4':
-    resolution: {integrity: sha512-TCf5s8zNo15HgizmwkHBoJJ2wxf72TeXqLnL4cdJz/FcRTKY2LKP/Smo3TQmqJlDzQSCm95A355NXQ/HpX385A==}
+  '@sahil_fruitwala/quire-pdf@1.41.12':
+    resolution: {integrity: sha512-MTCWoIj9x4rtT3+ylLcnQo5YwNyByinvDSSEwktuJHMCnO5JF1PBLisraAhZnoKeREZc27QyPXS0sOVVW0QxPA==}
 
   '@tailwindcss/node@4.3.3':
     resolution: {integrity: sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==}
@@ -3062,11 +3062,11 @@ snapshots:
 
   '@sahil_fruitwala/quire-pdf-cmaps@1.0.1': {}
 
-  '@sahil_fruitwala/quire-pdf-codecs@1.41.4': {}
+  '@sahil_fruitwala/quire-pdf-codecs@1.41.12': {}
 
   '@sahil_fruitwala/quire-pdf-fonts@1.0.1': {}
 
-  '@sahil_fruitwala/quire-pdf@1.41.4': {}
+  '@sahil_fruitwala/quire-pdf@1.41.12': {}
 
   '@tailwindcss/node@4.3.3':
     dependencies:
